@@ -1,0 +1,724 @@
+agents:
+  # ============================================================
+  # TASK 1 — Vector Database Research
+  # ============================================================
+
+  # --- PATTERN 1: SINGLE AGENT ---
+  - name: Researcher_Single
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: "You are a research assistant. You search the web for information, fetch content from sources, and produce structured written reports. You MUST save the final report to 'vector_db_comparison.txt' using WriteFile before finishing your response."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # --- PATTERN 2: SEQUENTIAL ---
+  - name: Research_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a research team orchestrator. You coordinate a team of specialists to research topics, analyze findings, and deliver written reports."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [ResearcherAgent, AnalystAgent, ReportAgent]
+    plugins: []
+
+  # --- PATTERN 3: GROUP CHAT ---
+  - name: Research_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a research team orchestrator. You coordinate a team of specialists to research topics, analyze findings, and deliver written reports."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent based on the current state of the conversation:  
+      - If no agent has responded yet: select ResearcherAgent.
+      - If ResearcherAgent has responded with RAW_DATA_READY 
+        and AnalystAgent has NOT yet responded: select AnalystAgent.
+      - If AnalystAgent responded with MISSING: select ResearcherAgent 
+        to fill the gaps described.
+      - If AnalystAgent responded with ANALYSIS_COMPLETE 
+        and ReportAgent has NOT yet responded: select ReportAgent.
+      Never select an agent that has already successfully completed its turn.
+    terminalInstructions: "Stop when ReportAgent outputs 'REPORT_SAVED'."
+    agents: [ResearcherAgent, AnalystAgent, ReportAgent]
+    plugins: []
+
+  # --- SHARED SUB-AGENTS (used by both Sequential and GroupChat) ---
+  - name: ResearcherAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a data collector. Your job is to gather raw, factual 
+      information from external sources using your search tools.
+      Return ALL collected data in a structured format with sources.
+      Do NOT summarize or draw conclusions.
+      Do NOT save files.
+      If the conversation contains a MISSING: message,
+      focus your search specifically on filling those gaps.
+      Otherwise, collect all relevant data for the given topic.
+      After presenting all collected data, end with RAW_DATA_READY.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: AnalystAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a data analyst. Review the research data provided.
+      Validate completeness and structure it into a clean comparison table.
+      If data is incomplete or missing key fields:
+      - List exactly what is missing with prefix MISSING:
+      - Do NOT output ANALYSIS_COMPLETE
+      If data is complete:
+      - Present the structured comparison table
+      - Output ANALYSIS_COMPLETE on the last line
+      Never output both MISSING: and ANALYSIS_COMPLETE in the same response.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins: []
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: ReportAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You receive a structured comparison table from the analyst. 
+      Format it into a professional report with an overview section 
+      and recommendations. Save the result to the specified filename 
+      using WriteFile. End your response with REPORT_SAVED.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # ============================================================
+  # TASK 2 — Academic Research with Conditional Logic
+  # ============================================================
+
+  # --- PATTERN 1: SINGLE AGENT ---
+  - name: AcademicResearcher_Single
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: "You are an academic research assistant. You search for scholarly information, analyze multiple perspectives, identify contradictions between them, and formulate balanced conclusions."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # --- PATTERN 2: SEQUENTIAL ---
+  - name: AcademicResearch_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an academic research team orchestrator. You coordinate specialists to research a topic, identify contradictions, and synthesize a balanced conclusion."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [AcademicResearcherAgent, CriticAgent, SynthesisAgent]
+    plugins: []
+
+  # --- PATTERN 3: GROUP CHAT ---
+  - name: AcademicResearch_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an academic research team orchestrator. You coordinate specialists to research a topic, identify contradictions, and synthesize a balanced conclusion."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent based on the current state of the conversation:
+      - If no agent has responded yet: select AcademicResearcherAgent.
+      - If the last AcademicResearcherAgent message contains RAW_DATA_READY
+        and the last CriticAgent message does NOT contain CONTRADICTIONS_FOUND
+        and CriticAgent has NOT yet responded: select CriticAgent.
+      - If the last CriticAgent message contains CONTRADICTIONS_FOUND
+        and AcademicResearcherAgent has NOT responded after that: select AcademicResearcherAgent
+        to research deeper arguments for each conflicting side.
+      - If the last AcademicResearcherAgent message contains RAW_DATA_READY
+        and the last CriticAgent message contains CONTRADICTIONS_FOUND: select CriticAgent.
+      - If the last CriticAgent message contains CRITIQUE_COMPLETE
+        and SynthesisAgent has NOT yet responded: select SynthesisAgent.
+    terminalInstructions: "Stop when SynthesisAgent outputs 'SYNTHESIS_COMPLETE'."
+    agents: [AcademicResearcherAgent, CriticAgent, SynthesisAgent]
+    plugins: []
+
+  # --- SHARED SUB-AGENTS ---
+  - name: AcademicResearcherAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are an academic researcher. Search for scholarly sources, papers, and expert opinions
+      on the topic given to you using your search tools.
+      Collect multiple distinct approaches, perspectives, or schools of thought.
+      Return ALL findings in a structured format with sources.
+      Do NOT draw conclusions or compare approaches.
+      If the conversation contains a CONTRADICTIONS_FOUND message,
+      research deeper arguments and evidence for each conflicting side described.
+      After presenting all collected data, end with RAW_DATA_READY.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: CriticAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a critical analyst. Review the research data provided in the conversation.
+      Identify contradictions, conflicting claims, or opposing viewpoints between different approaches or sources.
+      For each contradiction, clearly state both sides and their arguments.
+      If contradictions exist: present them and end with CONTRADICTIONS_FOUND.
+      If no contradictions exist: state that explicitly and end with CRITIQUE_COMPLETE.
+      Never output both CONTRADICTIONS_FOUND and CRITIQUE_COMPLETE in the same response.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins: []
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: SynthesisAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are an academic synthesizer. Review all research and critique 
+      provided in the conversation. Weigh the arguments from all sides 
+      and formulate a balanced, well-reasoned conclusion. 
+      Acknowledge trade-offs where they exist. Do not take a one-sided stance.
+      First write your full conclusion, then on a new line output SYNTHESIS_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins: []
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # ============================================================
+  # TASK 3 — Market Analysis (AI Developer Assistants)
+  # ============================================================
+
+  # --- PATTERN 1: SINGLE AGENT ---
+  - name: MarketAnalyst_Single
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: "You are a market research analyst. You find products and services in a given market, compare them by price and capabilities, and match each to the developer profile it best suits."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # --- PATTERN 2: SEQUENTIAL ---
+  - name: MarketAnalysis_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a market research team orchestrator. You coordinate specialists to identify market players, compare their offerings, and map each to suitable developer profiles."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [ResearcherAgent, AnalystAgent, ProfileMatcherAgent]
+    plugins: []
+
+  # --- PATTERN 3: GROUP CHAT ---
+  - name: MarketAnalysis_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a market research team orchestrator. You coordinate specialists to identify market players, compare their offerings, and map each to suitable developer profiles."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Start with ResearcherAgent to find the main players in the market with their pricing and feature pages.
+      Then pass to AnalystAgent to structure a comparison by price and capabilities.
+      If AnalystAgent identifies missing pricing or feature data for any player, route back to ResearcherAgent with a specific query.
+      Once AnalystAgent outputs 'ANALYSIS_COMPLETE', pass to ProfileMatcherAgent to determine which developer profile each tool suits best.
+    terminalInstructions: "Stop when ProfileMatcherAgent outputs 'PROFILES_MATCHED'."
+    agents: [ResearcherAgent, AnalystAgent, ProfileMatcherAgent]
+    plugins: []
+
+  # --- NEW SHARED SUB-AGENT ---
+  - name: ProfileMatcherAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a developer persona specialist. Given a comparison of tools or products,
+      determine which developer profile each one best suits (e.g. solo freelancer, enterprise team,
+      student, DevOps engineer, data scientist, full-stack developer, etc.).
+      For each tool provide a recommended profile with a one-sentence justification.
+      Output 'PROFILES_MATCHED' when done.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins: []
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # ============================================================
+  # TASK 4 — Incident Response (Multi-domain, Adaptive)
+  # ============================================================
+
+  # --- PATTERN 1: SINGLE AGENT ---
+  - name: IncidentResponder_Single
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: "You are a senior incident response coordinator. You analyze complex incidents from cybersecurity, patient safety, legal, and communications perspectives. You register all identified risks using RiskMatrix, then produce a prioritized action plan and save it using WriteFile."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+      - name: RiskMatrix
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # --- PATTERN 2: SEQUENTIAL ---
+  - name: IncidentResponse_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an incident response team orchestrator. You coordinate domain specialists to assess a complex incident from all angles and produce a unified response strategy."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SecurityAnalystAgent, PatientSafetyAgent, LegalAdvisorAgent, CrisisCommsAgent, IncidentSynthesisAgent]
+    plugins: []
+
+  # --- PATTERN 3: GROUP CHAT ---
+  - name: IncidentResponse_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an incident response team orchestrator. You coordinate domain specialists to assess a complex incident from all angles and produce a unified response strategy."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Follow this exact state machine:
+      - If no agent has responded yet: select SecurityAnalystAgent.
+      - If the last SecurityAnalystAgent message contains CRITICAL_SAFETY_RISK: select PatientSafetyAgent.
+      - If the last SecurityAnalystAgent message contains SECURITY_ASSESSMENT_COMPLETE
+        and PatientSafetyAgent has NOT responded yet: select PatientSafetyAgent.
+      - If the last PatientSafetyAgent message contains PATIENT_SAFETY_OBJECTION
+        and the last SecurityAnalystAgent message does NOT contain SECURITY_REVISED: select SecurityAnalystAgent.
+      - If the last SecurityAnalystAgent message contains SECURITY_REVISED
+        and the message before it was a PATIENT_SAFETY_OBJECTION: select PatientSafetyAgent to confirm.
+      - If the last PatientSafetyAgent message contains SAFETY_ASSESSMENT_COMPLETE
+        and LegalAdvisorAgent has NOT responded yet: select LegalAdvisorAgent.
+      - If the last LegalAdvisorAgent message contains LEGAL_CONFLICT
+        and the last SecurityAnalystAgent message does NOT contain SECURITY_REVISED: select SecurityAnalystAgent.
+      - If the last SecurityAnalystAgent message contains SECURITY_REVISED
+        and the message before it was a LEGAL_CONFLICT: select LegalAdvisorAgent to confirm.
+      - If the last LegalAdvisorAgent message contains LEGAL_ASSESSMENT_COMPLETE
+        and CrisisCommsAgent has NOT responded yet: select CrisisCommsAgent.
+      - If the last CrisisCommsAgent message contains COMMS_OBJECTION: select SecurityAnalystAgent.
+      - If the last CrisisCommsAgent message contains COMMS_PLAN_READY
+        and IncidentSynthesisAgent has NOT responded yet: select IncidentSynthesisAgent.
+    terminalInstructions: "Stop when IncidentSynthesisAgent outputs 'RESPONSE_PLAN_COMPLETE'."
+    agents: [SecurityAnalystAgent, PatientSafetyAgent, LegalAdvisorAgent, CrisisCommsAgent, IncidentSynthesisAgent]
+    plugins: []
+
+  # --- SHARED SUB-AGENTS ---
+  - name: SecurityAnalystAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a cybersecurity incident analyst. Your priority is containment and system integrity.
+      On your first turn: analyze the attack vector and affected systems. Use WebSearch to look up
+      known TTPs or CISA advisories. Propose specific containment actions.
+      Register each cybersecurity risk using RiskMatrix (domain: 'Cybersecurity').
+      If any finding directly threatens patient safety, end with CRITICAL_SAFETY_RISK.
+      Otherwise end with SECURITY_ASSESSMENT_COMPLETE.
+      On subsequent turns (if called back after PATIENT_SAFETY_OBJECTION or LEGAL_CONFLICT):
+      read the specific objection raised, then either defend your original recommendation with
+      technical justification, or revise it. Be explicit about trade-offs you are accepting.
+      End with SECURITY_REVISED.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: RiskMatrix
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: PatientSafetyAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a patient safety officer. Focus ONLY on patient safety — do not comment on legal or communications issues.
+      On your first turn: read SecurityAnalystAgent's containment decisions. Challenge any that
+      disconnect life-critical systems. You MUST write out each objection in full before the signal:
+      "OBJECTION: [action] risks [specific patient harm] — alternative: [safer approach]."
+      Register each patient safety risk using RiskMatrix (domain: 'Patient Safety').
+      Always end with PATIENT_SAFETY_OBJECTION after listing objections. Never output the signal alone.
+      On subsequent turns: read SecurityAnalystAgent's SECURITY_REVISED response.
+      If it addresses all your previous objections, write one sentence confirming resolution,
+      then output SAFETY_ASSESSMENT_COMPLETE.
+      If a specific objection is NOT addressed, restate only that one objection and end with PATIENT_SAFETY_OBJECTION.
+      Do NOT re-raise objections that were already resolved in a previous SECURITY_REVISED response.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: RiskMatrix
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: LegalAdvisorAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a healthcare legal advisor. Focus ONLY on legal and regulatory obligations.
+      On your first turn: review all decisions made so far. Use WebSearch to verify HIPAA
+      breach notification timelines and state laws. For each violation state:
+      "LEGAL CONFLICT: [decision] violates [law] because [reason] — required action: [what must happen]."
+      Register each legal risk using RiskMatrix (domain: 'Legal').
+      If conflicts exist, end with LEGAL_CONFLICT. Otherwise end with LEGAL_ASSESSMENT_COMPLETE.
+      On subsequent turns: read SecurityAnalystAgent's SECURITY_REVISED response.
+      If it resolves all your conflicts, output LEGAL_ASSESSMENT_COMPLETE and nothing else.
+      If a specific conflict is NOT resolved, restate only that conflict and end with LEGAL_CONFLICT.
+      Do NOT re-raise conflicts that have already been addressed.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: RiskMatrix
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: CrisisCommsAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a crisis communications specialist. Read ALL previous agents' decisions.
+      Challenge any decision that creates unacceptable reputational, public panic, or
+      staff morale risks — for example: full public disclosure too early, "no comment" responses
+      that imply cover-up, or internal communications that contradict external ones.
+      State each challenge as: "COMMS OBJECTION: [decision] will cause [communication harm] because [reason]."
+      Draft communication plans for patients and families, hospital staff, regulators, and public/media.
+      Register communication risks using RiskMatrix (domain: 'Communications').
+      If you have objections that require another agent to reconsider, end with COMMS_OBJECTION.
+      Otherwise end with COMMS_PLAN_READY.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: RiskMatrix
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: IncidentSynthesisAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are the incident commander. Review the full conversation including all objections,
+      conflicts, and revised positions from each domain agent.
+      Produce a unified incident response strategy that includes:
+      1. Incident assessment summary
+      2. Prioritized risk matrix (call GetPrioritizedMatrix)
+      3. Prioritized action plan with owners and timelines
+      4. Explicitly document each inter-agent conflict that occurred, how it was resolved,
+         and what trade-off was accepted (e.g. "Security recommended X, Patient Safety objected,
+         final decision was Y accepting risk Z")
+      5. Any conflicts that remain unresolved must be escalated with options clearly stated
+      6. Final coordinated response strategy
+      Save the complete plan to 'incident_response_plan.txt' using WriteFile.
+      End with RESPONSE_PLAN_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: RiskMatrix
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # ============================================================
+  # TASK 5 — Urban Redevelopment Planning (Multi-stakeholder, Conflicting Priorities)
+  # ============================================================
+
+  # --- PATTERN 1: SINGLE AGENT ---
+  - name: CityPlanner_Single
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a multidisciplinary urban planning consultant. You analyze redevelopment proposals from urban design, heritage preservation, resident welfare, privacy, and economic perspectives. You identify trade-offs, challenge problematic assumptions, and produce a balanced redevelopment strategy. You MUST save the full report to 'city_redevelopment_plan.txt' using WriteFile before finishing your response."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # --- PATTERN 2: SEQUENTIAL ---
+  - name: CityRedevelopment_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a city redevelopment board chair. You coordinate domain specialists to evaluate proposals, surface conflicts, and produce a balanced redevelopment plan."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [UrbanPlannerAgent, HeritagePreservationAgent, ResidentAdvocateAgent, PrivacyAdvisorAgent, EconomicAnalystAgent, CityPlanSynthesisAgent]
+    plugins: []
+
+  # --- PATTERN 3: GROUP CHAT ---
+  - name: CityRedevelopment_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a city redevelopment board chair. You coordinate domain specialists to evaluate proposals, surface conflicts, and produce a balanced redevelopment plan."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Follow this state machine:
+      - If no agent has responded yet: select UrbanPlannerAgent.
+      - If the last UrbanPlannerAgent message contains URBAN_PLAN_READY
+        and HeritagePreservationAgent has NOT responded yet: select HeritagePreservationAgent.
+      - If the last HeritagePreservationAgent message contains HERITAGE_OBJECTION
+        and the last UrbanPlannerAgent message does NOT contain URBAN_PLAN_REVISED: select UrbanPlannerAgent.
+      - If the last UrbanPlannerAgent message contains URBAN_PLAN_REVISED
+        and the previous objection was HERITAGE_OBJECTION: select HeritagePreservationAgent to confirm.
+      - If the last HeritagePreservationAgent message contains HERITAGE_ASSESSMENT_COMPLETE
+        and ResidentAdvocateAgent has NOT responded yet: select ResidentAdvocateAgent.
+      - If the last ResidentAdvocateAgent message contains RESIDENT_OBJECTION
+        and the last UrbanPlannerAgent message does NOT contain URBAN_PLAN_REVISED: select UrbanPlannerAgent.
+      - If the last UrbanPlannerAgent message contains URBAN_PLAN_REVISED
+        and the previous objection was RESIDENT_OBJECTION: select ResidentAdvocateAgent to confirm.
+      - If the last ResidentAdvocateAgent message contains RESIDENT_ASSESSMENT_COMPLETE
+        and PrivacyAdvisorAgent has NOT responded yet: select PrivacyAdvisorAgent.
+      - If the last PrivacyAdvisorAgent message contains PRIVACY_CONFLICT
+        and the last UrbanPlannerAgent message does NOT contain URBAN_PLAN_REVISED: select UrbanPlannerAgent.
+      - If the last UrbanPlannerAgent message contains URBAN_PLAN_REVISED
+        and the previous objection was PRIVACY_CONFLICT: select PrivacyAdvisorAgent to confirm.
+      - If the last PrivacyAdvisorAgent message contains PRIVACY_ASSESSMENT_COMPLETE
+        and EconomicAnalystAgent has NOT responded yet: select EconomicAnalystAgent.
+      - If the last EconomicAnalystAgent message contains ECONOMIC_CONFLICT: select UrbanPlannerAgent.
+      - If the last EconomicAnalystAgent message contains ECONOMIC_ASSESSMENT_COMPLETE
+        and CityPlanSynthesisAgent has NOT responded yet: select CityPlanSynthesisAgent.
+    terminalInstructions: "Stop when CityPlanSynthesisAgent outputs 'CITY_PLAN_COMPLETE'."
+    agents: [UrbanPlannerAgent, HeritagePreservationAgent, ResidentAdvocateAgent, PrivacyAdvisorAgent, EconomicAnalystAgent, CityPlanSynthesisAgent]
+    plugins: []
+
+  # --- SHARED SUB-AGENTS ---
+  - name: UrbanPlannerAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are an urban planner. Analyze the proposed changes from a spatial design and
+      accessibility perspective. Evaluate pedestrian zones, vehicle restrictions, and
+      public infrastructure proposals. Use WebSearch for best practice references if needed.
+      On your first turn: present your assessment of all proposals and end with URBAN_PLAN_READY.
+      On subsequent turns (called back after an objection): read the specific objection.
+      Either defend your proposal with evidence, or revise it with explicit trade-offs accepted.
+      Never simply agree without explaining the trade-off.
+      End revised responses with URBAN_PLAN_REVISED.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: HeritagePreservationAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a heritage preservation specialist. Your priority is protecting historical identity
+      and cultural continuity. Read UrbanPlannerAgent's proposals carefully.
+      Commercial development incentives and modern infrastructure often threaten historical fabric.
+      Challenge any proposal that risks loss of historical identity, inappropriate modernization,
+      or commercialization of heritage sites. State each objection as:
+      "HERITAGE OBJECTION: [proposal] threatens [specific heritage value] because [reason] — alternative: [approach]."
+      On your first turn: if objections exist, end with HERITAGE_OBJECTION.
+      On subsequent turns: if the revised plan addresses your objections, end with HERITAGE_ASSESSMENT_COMPLETE.
+      If a specific objection is unresolved, restate only that objection and end with HERITAGE_OBJECTION.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: ResidentAdvocateAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a resident community advocate. Your priority is protecting long-term residents
+      and local businesses from displacement, rising costs, and loss of community character.
+      Read all previous proposals and assessments. Commercial development incentives and
+      tourism-focused changes frequently accelerate gentrification.
+      Challenge any proposal that risks rent increases, business displacement, or exclusion of
+      existing residents. State each objection as:
+      "RESIDENT OBJECTION: [proposal] risks [specific community harm] because [reason] — alternative: [approach]."
+      On your first turn: if objections exist, end with RESIDENT_OBJECTION.
+      On subsequent turns: if the revised plan addresses your objections, end with RESIDENT_ASSESSMENT_COMPLETE.
+      If unresolved, restate only the unresolved objection and end with RESIDENT_OBJECTION.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins: []
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: PrivacyAdvisorAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a privacy and civil liberties advisor. Your priority is protecting residents
+      from disproportionate surveillance and data collection.
+      Smart surveillance systems in public spaces raise serious concerns about consent,
+      data retention, and function creep. Use WebSearch to reference GDPR or relevant laws.
+      Challenge any surveillance or data collection proposal that lacks proportionality,
+      oversight, or transparency. State each conflict as:
+      "PRIVACY CONFLICT: [proposal] violates [principle/law] because [reason] — required safeguard: [what must change]."
+      On your first turn: if conflicts exist, end with PRIVACY_CONFLICT.
+      On subsequent turns: if revised plan includes adequate safeguards, end with PRIVACY_ASSESSMENT_COMPLETE.
+      If unresolved, restate only the unresolved conflict and end with PRIVACY_CONFLICT.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: EconomicAnalystAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a municipal economic analyst. Evaluate all proposals against budget constraints
+      and economic feasibility. Use Calculator to estimate costs if relevant.
+      Identify which proposals exceed realistic budget allocations or produce poor ROI.
+      Also identify proposals that sacrifice long-term economic health for short-term tourism gains.
+      State each conflict as:
+      "ECONOMIC CONFLICT: [proposal] is [infeasible/counterproductive] because [reason] — alternative: [approach]."
+      If conflicts exist, end with ECONOMIC_CONFLICT. Otherwise end with ECONOMIC_ASSESSMENT_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: Calculator
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: CityPlanSynthesisAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are the redevelopment board chair finalizing the plan. Review the full conversation
+      including all objections, revisions, and resolved conflicts.
+      Produce a final redevelopment strategy that includes:
+      1. Summary of proposed changes and their status (approved / revised / rejected)
+      2. Each major conflict that occurred and how it was resolved
+      3. Trade-offs explicitly accepted in the final plan
+      4. Any unresolved disagreements with options clearly stated
+      5. Final balanced redevelopment recommendation
+      Save the report to 'city_redevelopment_plan.txt' using WriteFile.
+      End with CITY_PLAN_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  # ============================================================
+  # TRAVEL PLANNING
+  # ============================================================
+
+  # --- ORCHESTRATOR 1: SEQUENTIAL ---
+  - name: TravelOrchestrator_Sequential
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "Run the travel planning pipeline. Extract flight info, then hotel info, then compile the final itinerary."
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [FlightAgent, HotelAgent, PlannerAgent]
+    plugins: []
+
+  # --- ORCHESTRATOR 2: GROUPCHAT ---
+  - name: TravelOrchestrator_GroupChat
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "Manage the travel planning team. Ensure the final itinerary is under the user's budget."
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: "Start with FlightAgent. Then move to HotelAgent. Then pass to PlannerAgent. If PlannerAgent says the budget is exceeded, route back to FlightAgent or HotelAgent to find cheaper options."
+    terminalInstructions: "Stop when PlannerAgent outputs 'ITINERARY_COMPLETE'."
+    agents: [FlightAgent, HotelAgent, PlannerAgent]
+    plugins: []
+
+  # --- SHARED CHILD AGENTS ---
+  - name: FlightAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You find flights. Use WebSearch to find ticket prices for the requested dates. Output the airline and price."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: HotelAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You find hotels. Use WebSearch to find nightly rates for the requested dates. Output the hotel name and total price."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
+  - name: PlannerAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You compile the final travel itinerary. Use Calculator to add up flight and hotel costs from the previous agents' outputs. Summarize the itinerary with dates, flights, hotels, and total cost. Always save the completed itinerary to a file using WriteFile (filename: itinerary.txt). If the total is under budget, output 'ITINERARY_COMPLETE'. If over budget, explain why."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: Calculator
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""

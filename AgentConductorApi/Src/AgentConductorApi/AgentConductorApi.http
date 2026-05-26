@@ -1,0 +1,6 @@
+@AgentConductorApi_HostAddress = http://localhost:5209
+
+GET {{AgentConductorApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
