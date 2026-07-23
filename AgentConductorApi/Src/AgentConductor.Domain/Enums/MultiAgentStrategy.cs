@@ -1,4 +1,4 @@
-﻿namespace AgentConductor.Domain.Enums;
+namespace AgentConductor.Domain.Enums;
 
 public enum MultiAgentStrategy
 {

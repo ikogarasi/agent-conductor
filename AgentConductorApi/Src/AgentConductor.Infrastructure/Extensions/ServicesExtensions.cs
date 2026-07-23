@@ -1,4 +1,4 @@
-﻿using AgentConductor.Application.Interfaces;
+using AgentConductor.Application.Interfaces;
 using AgentConductor.Application.Plugins.Interfaces;
 using AgentConductor.Application.Plugins.Registry;
 using AgentConductor.Infrastructure;
@@ -23,6 +23,8 @@ public static class ServicesExtensions
         services.AddScoped<IKernelFactory, KernelFactory>();
         services.AddScoped<IAgentFactory, AgentFactory>();
         services.AddScoped<IOrchestrationStrategyProvider, OrchestrationStrategyProvider>();
+        services.AddScoped<IDecompositionEngine, DecompositionEngine>();
+        services.AddScoped<IDynamicAgentFactory, DynamicAgentFactory>();
         services.AddScoped<IChatOrchestrator, ChatOrchestrator>();
         services.AddScoped<ITraceFileWriter, TraceFileWriter>();
 

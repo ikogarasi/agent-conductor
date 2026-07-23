@@ -1,4 +1,5 @@
 using AgentConductor.Application.Interfaces;
+using AgentConductor.Application.Plugins.Attributes;
 using AgentConductor.Application.Requests;
 using AgentConductor.Application.Responses;
 using AgentConductor.Domain.Entities;
@@ -15,6 +16,8 @@ public class ChatOrchestrator(
     IAgentConfigProvider _configProvider,
     IAgentFactory _agentFactory,
     IOrchestrationStrategyProvider _strategyProvider,
+    IDecompositionEngine _decompositionEngine,
+    IDynamicAgentFactory _dynamicAgentFactory,
     ILogger<ChatOrchestrator> _logger) : IChatOrchestrator
 {
     private static readonly TimeSpan OrchestrationTimeout = TimeSpan.FromMinutes(5);
@@ -37,6 +40,7 @@ public class ChatOrchestrator(
         {
             AgentType.SingleAgent => await InvokeSingleAgentAsync(request, history, ct, trace),
             AgentType.MultiAgent => await InvokeMultiAgentAsync(config, history, ct, trace),
+            AgentType.Dynamic => await InvokeDynamicAsync(config, history, ct, trace),
             _ => throw new InvalidOperationException($"Unknown agent type: {config.Type}")
         };
     }
@@ -241,6 +245,103 @@ public class ChatOrchestrator(
         _logger.LogInformation("Group chat completed with {Count} response(s).", responses.Count);
         trace?.AddStep("groupchat_complete", "", $"Group chat finished with {responses.Count} total response(s)");
         return [.. responses];
+    }
+
+    private async Task<ChatMessageContent[]> InvokeDynamicAsync(
+        AgentConfig config,
+        ChatHistory history,
+        CancellationToken ct,
+        OrchestrationTraceBuilder? trace)
+    {
+        string task = history.LastOrDefault(m => m.Role == AuthorRole.User)?.Content
+            ?? string.Empty;
+
+        _logger.LogInformation("[Dynamic] Starting dynamic decomposition for orchestrator '{Name}'.", config.Name);
+        trace?.AddStep("dynamic_start", config.Name, "Starting task decomposition via LLM.");
+
+        // Discover available plugin names via reflection (same assembly as PluginRegistry scans)
+        var availablePlugins = System.Reflection.Assembly
+            .GetAssembly(typeof(PluginAttribute))!
+            .GetTypes()
+            .Select(t => t.GetCustomAttributes(typeof(PluginAttribute), false)
+                          .OfType<PluginAttribute>()
+                          .FirstOrDefault()?.Name)
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToList()!;
+
+        trace?.BeginStep();
+        DecompositionResult decomposition = await _decompositionEngine.DecomposeAsync(task, availablePlugins!, ct);
+
+        trace?.AddStep("decomposition_complete", "",
+            $"Strategy={decomposition.RecommendedStrategy}, Agents=[{string.Join(", ", decomposition.Profiles.Select(p => p.RoleName))}]");
+
+        if (decomposition.Profiles.Count == 0)
+        {
+            _logger.LogWarning("[Dynamic] Decomposition produced no agents. Falling back to a single general assistant.");
+            decomposition.Profiles.Add(new DynamicAgentProfile
+            {
+                RoleName = "GeneralAssistant",
+                SystemInstructions = "You are a helpful assistant. Complete the user's task to the best of your ability.",
+                RequiredPlugins = []
+            });
+        }
+
+        // Create agents using the parent orchestrator's vendor/model
+        trace?.BeginStep();
+        IReadOnlyList<Microsoft.SemanticKernel.Agents.ChatCompletionAgent> agents =
+            await _dynamicAgentFactory.CreateAgentsAsync(
+                decomposition.Profiles, config.Vendor, config.ModelName, ct);
+
+        foreach (var agent in agents)
+        {
+            trace?.AddStep("agent_created", agent.Name!,
+                $"Dynamic agent created. Vendor={config.Vendor}, Model={config.ModelName}");
+        }
+
+        _logger.LogInformation(
+            "[Dynamic] Created {Count} agent(s). Executing with strategy '{Strategy}'.",
+            agents.Count, decomposition.RecommendedStrategy);
+
+        var agentList = agents.ToList();
+
+        return decomposition.RecommendedStrategy switch
+        {
+            MultiAgentStrategy.Sequential => await InvokeSequentialAsync(agentList, task, ct, trace),
+            MultiAgentStrategy.GroupChat => await InvokeDynamicGroupChatAsync(
+                config, decomposition, agentList, task, ct, trace),
+            _ => await InvokeSequentialAsync(agentList, task, ct, trace)
+        };
+    }
+
+    /// <summary>
+    /// Runs a group chat using the dynamically decomposed agents and LLM-generated selection/termination instructions.
+    /// </summary>
+    private async Task<ChatMessageContent[]> InvokeDynamicGroupChatAsync(
+        AgentConfig parentConfig,
+        DecompositionResult decomposition,
+        List<Microsoft.SemanticKernel.Agents.ChatCompletionAgent> agents,
+        string task,
+        CancellationToken ct,
+        OrchestrationTraceBuilder? trace)
+    {
+        // Build a temporary AgentConfig with the decomposition's GroupChat instructions
+        var dynamicConfig = new AgentConfig
+        {
+            Name = parentConfig.Name + "_DynamicGroupChat",
+            Vendor = parentConfig.Vendor,
+            ModelName = parentConfig.ModelName,
+            Type = AgentType.MultiAgent,
+            MultiAgentStrategy = MultiAgentStrategy.GroupChat,
+            Agents = agents.Select(a => a.Name!).ToArray(),
+            SelectionInstructions = !string.IsNullOrWhiteSpace(decomposition.SelectionInstructions)
+                ? decomposition.SelectionInstructions
+                : $"Select the most appropriate agent to act next based on the conversation. Available agents: {string.Join(", ", agents.Select(a => a.Name))}.",
+            TerminalInstructions = !string.IsNullOrWhiteSpace(decomposition.TerminationInstructions)
+                ? decomposition.TerminationInstructions
+                : "Terminate when any agent outputs the keyword 'TASK_COMPLETE'."
+        };
+
+        return await InvokeGroupChatAsync(dynamicConfig, agents, task, ct, trace);
     }
 
     private static (int InputTokens, int OutputTokens) ExtractTokenUsage(List<ChatMessageContent> responses)

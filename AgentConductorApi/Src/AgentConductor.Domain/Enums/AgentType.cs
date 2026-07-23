@@ -1,7 +1,8 @@
-﻿namespace AgentConductor.Domain.Enums;
+namespace AgentConductor.Domain.Enums;
 
 public enum AgentType
 {
     SingleAgent,
-    MultiAgent
+    MultiAgent,
+    Dynamic
 }
