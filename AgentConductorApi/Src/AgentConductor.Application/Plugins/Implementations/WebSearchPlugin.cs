@@ -23,8 +23,12 @@ public class WebSearchPlugin(ILogger<WebSearchPlugin> _logger, IConfiguration _c
         _logger.LogInformation("[WebSearch] Executing SerpAPI search for query: '{Query}', location: '{Location}'.", query, location);
         try
         {
-            string apiKey = _configuration["SerpApiSearch:ApiKey"]
-                ?? throw new InvalidOperationException("SerpApiSearch:ApiKey is not configured.");
+            string? apiKey = _configuration["SerpApiSearch:ApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                _logger.LogInformation("[WebSearch] SerpApiSearch:ApiKey is not set; skipping live search for '{Query}'.", query);
+                return "Web search is not configured. Do not retry the search. Complete the task from your own knowledge and state that live sources were not consulted.";
+            }
 
             string endpointTemplate = _configuration["SerpApiSearch:Endpoint"]
                 ?? throw new InvalidOperationException("SerpApiSearch:Endpoint is not configured.");

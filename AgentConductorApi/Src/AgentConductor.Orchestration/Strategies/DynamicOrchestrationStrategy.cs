@@ -240,7 +240,13 @@ public sealed class DynamicOrchestrationStrategy(
         superseded.AddRange(graph.GetDescendants(failed.Id));
 
         TaskPlan plan = await _planner.ReplanAsync(target,
-            new ReplanRequest(task.Description, failed, failed.FailureReason ?? "unknown", succeeded, superseded), ct);
+            new ReplanRequest(
+                task.Description,
+                failed,
+                failed.FailureReason ?? "unknown",
+                succeeded,
+                superseded,
+                task.Subtasks.Select(s => s.Key).ToList()), ct);
 
         try
         {

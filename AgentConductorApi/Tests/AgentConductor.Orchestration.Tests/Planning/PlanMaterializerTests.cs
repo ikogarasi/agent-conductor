@@ -59,7 +59,16 @@ public class PlanMaterializerTests
         Assert.Equal([existing.Id], created[0].DependsOn);
         Assert.Equal(1, created[0].Order);
 
-        var reused = new TaskPlan { Subtasks = [new PlannedSubtask { Key = "s1" }] };
-        Assert.Throws<InvalidTaskGraphException>(() => PlanMaterializer.Materialize(reused, Guid.NewGuid(), [existing]));
+        var reused = new TaskPlan
+        {
+            Subtasks =
+            [
+                new PlannedSubtask { Key = "s1", Description = "replacement" },
+                new PlannedSubtask { Key = "r2", DependsOn = ["s1"] }
+            ]
+        };
+        var renamed = PlanMaterializer.Materialize(reused, Guid.NewGuid(), [existing]);
+        Assert.Equal("s1_2", renamed[0].Key);
+        Assert.Equal([renamed[0].Id], renamed[1].DependsOn);
     }
 }

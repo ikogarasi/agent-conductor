@@ -11,6 +11,7 @@ public static class PlanMaterializer
 {
     public static List<Subtask> Materialize(TaskPlan plan, Guid taskId, IReadOnlyList<Subtask>? existing = null)
     {
+        DisambiguateKeys(plan, (existing ?? []).Select(s => s.Key));
         var keyToId = (existing ?? []).ToDictionary(s => s.Key, s => s.Id, StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
         var created = new List<Subtask>();
@@ -55,5 +56,60 @@ public static class PlanMaterializer
             throw new InvalidTaskGraphException(errors);
 
         return created;
+    }
+
+    /// <summary>
+    /// A re-plan must not reuse a key already in the graph. Models still do, especially when two failed
+    /// nodes are repaired in one wave and the second plan cannot see the first plan's new keys.
+    /// Colliding keys are renamed and edges inside the new plan follow the rename; edges to existing
+    /// keys are left untouched.
+    /// </summary>
+    public static void DisambiguateKeys(TaskPlan plan, IEnumerable<string> reserved)
+    {
+        var used = new HashSet<string>(
+            reserved.Where(k => !string.IsNullOrWhiteSpace(k)),
+            StringComparer.OrdinalIgnoreCase);
+        var assigned = new string[plan.Subtasks.Count];
+
+        for (int i = 0; i < plan.Subtasks.Count; i++)
+        {
+            string original = plan.Subtasks[i].Key?.Trim() ?? string.Empty;
+            string key = string.IsNullOrWhiteSpace(original) ? "n" : original;
+            if (used.Contains(key))
+            {
+                int n = 2;
+                string candidate;
+                do candidate = $"{key}_{n++}";
+                while (used.Contains(candidate));
+                key = candidate;
+            }
+
+            used.Add(key);
+            assigned[i] = key;
+        }
+
+        var kept = new HashSet<string>(assigned, StringComparer.OrdinalIgnoreCase);
+        var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < plan.Subtasks.Count; i++)
+        {
+            string original = plan.Subtasks[i].Key?.Trim() ?? string.Empty;
+            plan.Subtasks[i].Key = assigned[i];
+            if (original.Length > 0
+                && !original.Equals(assigned[i], StringComparison.OrdinalIgnoreCase)
+                && !kept.Contains(original)
+                && !renames.ContainsKey(original))
+            {
+                renames[original] = assigned[i];
+            }
+        }
+
+        if (renames.Count == 0) return;
+
+        foreach (var planned in plan.Subtasks)
+        {
+            planned.DependsOn = planned.DependsOn
+                .Select(d => renames.TryGetValue(d, out string? renamed) ? renamed : d)
+                .ToList();
+        }
     }
 }

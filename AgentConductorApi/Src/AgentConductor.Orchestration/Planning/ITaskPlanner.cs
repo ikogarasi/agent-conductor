@@ -25,7 +25,8 @@ public sealed record ReplanRequest(
     Subtask Failed,
     string FailureReason,
     IReadOnlyList<Subtask> Succeeded,
-    IReadOnlyList<Subtask> Superseded);
+    IReadOnlyList<Subtask> Superseded,
+    IReadOnlyList<string>? ReservedKeys = null);
 
 /// <summary>Planner / Decomposer: turns a task into a DAG of subtasks and repairs it incrementally.</summary>
 public interface ITaskPlanner

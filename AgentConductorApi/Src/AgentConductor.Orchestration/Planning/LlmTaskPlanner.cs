@@ -64,7 +64,7 @@ public sealed class LlmTaskPlanner(
         sb.AppendLine();
         sb.AppendLine("Rules:");
         sb.AppendLine("- Do NOT re-do completed subtasks. Replacement subtasks may depend on completed subtasks by their key, or on each other.");
-        sb.AppendLine("- Use NEW unique keys (e.g. \"r1\", \"r2\", ...). Never reuse a key listed below.");
+        sb.AppendLine("- Use NEW unique keys (e.g. \"r1\", \"r2\", ...). Never reuse a key listed under KEYS ALREADY USED.");
         sb.AppendLine("- Address the failure reason: split the work differently, change the required competence, or relax the expected output.");
         sb.AppendLine("- The replacement must still lead to the final deliverable that the superseded subtasks were supposed to produce.");
         sb.AppendLine($"- Produce between 1 and {Math.Max(1, _options.Value.MaxSubtasks - request.Succeeded.Count)} subtasks.");
@@ -85,6 +85,10 @@ public sealed class LlmTaskPlanner(
         sb.AppendLine("SUPERSEDED SUBTASKS (must be replaced, keys unavailable):");
         foreach (var s in request.Superseded)
             sb.AppendLine($"- {s.Key}: {s.Description} (expected: {s.ExpectedOutput})");
+        sb.AppendLine();
+        sb.AppendLine("KEYS ALREADY USED (including nodes added by earlier re-plans; do not reuse any of them):");
+        foreach (string key in ReservedKeys(request))
+            sb.AppendLine($"- {key}");
         sb.AppendLine();
         sb.AppendLine("Tools that agents may be equipped with:");
         sb.AppendLine(_plugins.Describe());
@@ -149,6 +153,18 @@ public sealed class LlmTaskPlanner(
             _logger.LogWarning("[Planner] Plan has {Count} subtasks, above the configured maximum {Max}.", plan.Subtasks.Count, _options.Value.MaxSubtasks);
 
         return plan;
+    }
+
+    private static IEnumerable<string> ReservedKeys(ReplanRequest request)
+    {
+        if (request.ReservedKeys is { Count: > 0 })
+            return request.ReservedKeys;
+
+        return request.Succeeded.Select(s => s.Key)
+            .Concat(request.Superseded.Select(s => s.Key))
+            .Append(request.Failed.Key)
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
     private static string Preview(string? text) =>
