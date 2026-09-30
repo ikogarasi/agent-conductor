@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AgentConductor.Application\AgentConductor.Application.csproj" />
+    <ProjectReference Include="..\AgentConductor.Orchestration\AgentConductor.Orchestration.csproj" />
   </ItemGroup>
 
   <ItemGroup>

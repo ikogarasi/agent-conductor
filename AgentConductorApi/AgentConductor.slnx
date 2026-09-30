@@ -3,6 +3,7 @@
     <Project Path="Src/AgentConductor.Application/AgentConductor.Application.csproj" />
     <Project Path="Src/AgentConductor.Domain/AgentConductor.Domain.csproj" />
     <Project Path="Src/AgentConductor.Infrastructure/AgentConductor.Infrastructure.csproj" />
+    <Project Path="Src/AgentConductor.Orchestration/AgentConductor.Orchestration.csproj" />
     <Project Path="Src/AgentConductorApi/AgentConductorApi.csproj" />
   </Folder>
 </Solution>

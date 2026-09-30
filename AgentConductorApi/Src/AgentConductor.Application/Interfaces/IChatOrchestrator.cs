@@ -1,16 +1,19 @@
-﻿using AgentConductor.Application.Requests;
-using AgentConductor.Application.Responses;
+﻿using AgentConductor.Application.Responses;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 
-namespace AgentConductor.Application.Interfaces
+namespace AgentConductor.Application.Interfaces;
+
+public interface IChatOrchestrator
 {
-    public interface IChatOrchestrator
-    {
-        Task<ChatMessageContent[]> OrchestrateAsync(
-            AgentCreationRequest request,
-            ChatHistory history,
-            CancellationToken ct,
-            OrchestrationTraceBuilder? trace = null);
-    }
+    Task<ChatOrchestrationResult> OrchestrateAsync(
+        string agentName,
+        string sessionId,
+        ChatHistory history,
+        CancellationToken ct,
+        OrchestrationTraceBuilder? trace = null);
 }
+
+public sealed record ChatOrchestrationResult(
+    ChatMessageContent[] Messages,
+    Guid? TaskId = null);

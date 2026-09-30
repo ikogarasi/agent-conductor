@@ -1,7 +1,7 @@
 using AgentConductor.Application.Interfaces;
 using AgentConductor.Application.Plugins.Interfaces;
 using AgentConductor.Application.Plugins.Registry;
-using AgentConductor.Infrastructure;
+using AgentConductor.Orchestration.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,11 +22,9 @@ public static class ServicesExtensions
         services.AddScoped<IGeneratedFileCollector, GeneratedFileCollector>();
         services.AddScoped<IKernelFactory, KernelFactory>();
         services.AddScoped<IAgentFactory, AgentFactory>();
-        services.AddScoped<IOrchestrationStrategyProvider, OrchestrationStrategyProvider>();
-        services.AddScoped<IDecompositionEngine, DecompositionEngine>();
-        services.AddScoped<IDynamicAgentFactory, DynamicAgentFactory>();
-        services.AddScoped<IChatOrchestrator, ChatOrchestrator>();
         services.AddScoped<ITraceFileWriter, TraceFileWriter>();
+
+        services.AddOrchestration();
 
         return services;
     }

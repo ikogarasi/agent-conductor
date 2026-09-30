@@ -1,9 +1,7 @@
 using AgentConductor.Application.Features.Abstractions.Messaging;
 using AgentConductor.Application.Interfaces;
-using AgentConductor.Application.Requests;
 using AgentConductor.Application.Responses;
 using AgentConductor.Domain.Entities;
-using AgentConductor.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -31,27 +29,23 @@ public class InvokeOrchestrationCommandHandler(
         history.AddUserMessage(command.Message);
 
         AgentConfig config = _configProvider.GetByName(command.AgentName);
-        AgentCreationRequest request = new(
-            config.Name,
-            config.Vendor,
-            config.ModelName,
-            config.Instructions,
-            config.Plugins.Cast<IPluginConfig>().ToList());
 
         OrchestrationTraceBuilder? traceBuilder = command.Verbose
-            ? new OrchestrationTraceBuilder(config.Name, config.MultiAgentStrategy.ToString())
+            ? new OrchestrationTraceBuilder(config.Name, config.Type == Domain.Enums.AgentType.Dynamic
+                ? "Dynamic"
+                : config.MultiAgentStrategy.ToString())
             : null;
 
-        ChatMessageContent[] responses = await _orchestrator.OrchestrateAsync(
-            request, history, cancellationToken, traceBuilder);
+        ChatOrchestrationResult result = await _orchestrator.OrchestrateAsync(
+            config.Name, sessionId, history, cancellationToken, traceBuilder);
 
-        foreach (ChatMessageContent response in responses)
+        foreach (ChatMessageContent response in result.Messages)
         {
             history.Add(response);
         }
 
-        var messages = responses.Select(r => new AgentMessage(
-            r.AuthorName,
+        var messages = result.Messages.Select(r => new AgentMessage(
+            r.AuthorName ?? config.Name,
             r.Content ?? string.Empty,
             DateTime.UtcNow)).ToList();
 
@@ -71,6 +65,6 @@ public class InvokeOrchestrationCommandHandler(
         if (trace is not null)
             _traceFileWriter.Write(sessionId, messages, trace);
 
-        return new OrchestrationResponse(sessionId, messages, files, trace);
+        return new OrchestrationResponse(sessionId, messages, files, trace, result.TaskId);
     }
 }

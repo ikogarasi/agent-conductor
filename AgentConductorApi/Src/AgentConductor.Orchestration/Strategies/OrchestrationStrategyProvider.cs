@@ -6,8 +6,9 @@ using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Agents.Orchestration.GroupChat;
 using Microsoft.SemanticKernel.ChatCompletion;
 
-namespace AgentConductor.Infrastructure;
+namespace AgentConductor.Orchestration.Strategies;
 
+/// <summary>Resolves the SK <see cref="GroupChatManager"/> used by the GroupChat strategy.</summary>
 public class OrchestrationStrategyProvider(ILogger<OrchestrationStrategyProvider> _logger) : IOrchestrationStrategyProvider
 {
     public GroupChatManager Resolve(AgentConfig config, Kernel kernel)

@@ -8,7 +8,9 @@ public record OrchestrationResponse(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<GeneratedFileResponse>? GeneratedFiles = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    OrchestrationTrace? Trace = null);
+    OrchestrationTrace? Trace = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Guid? TaskId = null);
 
 public record AgentMessage(
     string AgentName,
