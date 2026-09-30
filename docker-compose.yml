@@ -1,0 +1,24 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: agent-conductor-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      # Set in the shell before `docker compose up`; never commit a password.
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in your environment}
+    ports:
+      - "1433:1433"
+    volumes:
+      - agent-conductor-sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  agent-conductor-sql-data:
+
+# API connection string (user secrets or env var), e.g.:
+#   ConnectionStrings__AgentConductor=Server=localhost,1433;Database=AgentConductor;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True

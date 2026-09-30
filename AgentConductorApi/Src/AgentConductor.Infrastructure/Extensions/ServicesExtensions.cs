@@ -1,7 +1,12 @@
 using AgentConductor.Application.Interfaces;
 using AgentConductor.Application.Plugins.Interfaces;
 using AgentConductor.Application.Plugins.Registry;
+using AgentConductor.Domain.Interfaces;
+using AgentConductor.Infrastructure.Persistence;
+using AgentConductor.Infrastructure.Persistence.InMemory;
+using AgentConductor.Infrastructure.Persistence.Repositories;
 using AgentConductor.Orchestration.Extensions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +14,8 @@ namespace AgentConductor.Infrastructure.Extensions;
 
 public static class ServicesExtensions
 {
+    public const string ConnectionStringName = "AgentConductor";
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         string yamlPath = configuration["AgentConfig:YamlPath"] ?? "agents-config.yaml";
@@ -24,8 +31,39 @@ public static class ServicesExtensions
         services.AddScoped<IAgentFactory, AgentFactory>();
         services.AddScoped<ITraceFileWriter, TraceFileWriter>();
 
+        services.AddPersistence(configuration);
         services.AddOrchestration();
 
         return services;
     }
+
+    /// <summary>
+    /// SQL Server via EF Core when <c>ConnectionStrings:AgentConductor</c> is set (env var / user secrets),
+    /// otherwise a process-local in-memory store so the static strategies keep working without a database.
+    /// </summary>
+    public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        string? connectionString = configuration.GetConnectionString(ConnectionStringName);
+
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.AddDbContext<AgentConductorDbContext>(o => o.UseSqlServer(connectionString));
+            services.AddScoped<DbContextGate>();
+            services.AddScoped<IOrchestrationTaskRepository, EfOrchestrationTaskRepository>();
+            services.AddScoped<IAgentDefinitionRepository, EfAgentDefinitionRepository>();
+            services.AddScoped<IOrchestratorLogRepository, EfOrchestratorLogRepository>();
+        }
+        else
+        {
+            services.AddSingleton<InMemoryOrchestrationStore>();
+            services.AddScoped<IOrchestrationTaskRepository, InMemoryOrchestrationTaskRepository>();
+            services.AddScoped<IAgentDefinitionRepository, InMemoryAgentDefinitionRepository>();
+            services.AddScoped<IOrchestratorLogRepository, InMemoryOrchestratorLogRepository>();
+        }
+
+        return services;
+    }
+
+    public static bool UsesSqlServer(IConfiguration configuration) =>
+        !string.IsNullOrWhiteSpace(configuration.GetConnectionString(ConnectionStringName));
 }

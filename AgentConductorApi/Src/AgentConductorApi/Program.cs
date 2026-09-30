@@ -1,5 +1,7 @@
 using AgentConductor.Application.Extensions;
 using AgentConductor.Infrastructure.Extensions;
+using AgentConductor.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,7 @@ builder.Services.AddControllers()
     {
         o.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         o.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
 builder.Services.AddOpenApi();
@@ -30,6 +33,16 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    if (AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlServer(app.Configuration))
+    {
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AgentConductorDbContext>().Database.MigrateAsync();
+    }
+}
+else if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlServer(app.Configuration))
+{
+    app.Logger.LogWarning("ConnectionStrings:AgentConductor is not set; orchestration data is kept in memory only.");
 }
 
 app.UseCors();
