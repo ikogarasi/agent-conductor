@@ -45,6 +45,11 @@ else if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlSer
     app.Logger.LogWarning("ConnectionStrings:AgentConductor is not set; orchestration data is kept in memory only.");
 }
 
+if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.HasEmbeddingProvider(app.Configuration))
+{
+    app.Logger.LogWarning("Embeddings:Vendor has no credentials; capability matching uses the offline hashing embedding.");
+}
+
 app.UseCors();
 app.UseHttpsRedirection();
 app.MapControllers();

@@ -51,10 +51,46 @@ agents:
     agents: [ResearcherAgent, AnalystAgent, ReportAgent]
     plugins: []
 
+  # --- PATTERN 4: DYNAMIC (plan -> execute -> verify -> replan) ---
+  # The planner (vendor/modelName below) decomposes the task into a DAG; each subtask is routed to the
+  # most competent agent from `agents` by embedding similarity, or a new agent is synthesized when none
+  # is competent. `fallbackAgent` is used when the per-task budget for new agents is exhausted.
+  - name: Research_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a research team orchestrator. Decompose research tasks into focused subtasks and route them to specialists."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [ResearcherAgent, AnalystAgent, ReportAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
+  # --- FALLBACK AGENT (shared by every Dynamic orchestrator) ---
+  - name: GeneralAssistant
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You are a capable general-purpose assistant. Complete the subtask you are given as well as you can
+      using your tools. If the subtask genuinely cannot be completed, say so explicitly.
+    capabilities: "General-purpose reasoning, writing, summarization, web research, basic calculations and saving files."
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    plugins:
+      - name: WebSearch
+      - name: WebFetch
+      - name: Calculator
+      - name: WriteFile
+    agents: []
+    selectionInstructions: ""
+    terminalInstructions: ""
+
   # --- SHARED SUB-AGENTS (used by both Sequential and GroupChat) ---
   - name: ResearcherAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Web research and data collection: searching the web, fetching pages, gathering raw factual information with sources."
     instructions: >
       You are a data collector. Your job is to gather raw, factual 
       information from external sources using your search tools.
@@ -77,6 +113,7 @@ agents:
   - name: AnalystAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Data analysis: validating completeness of collected data and structuring it into comparison tables."
     instructions: >
       You are a data analyst. Review the research data provided.
       Validate completeness and structure it into a clean comparison table.
@@ -97,6 +134,7 @@ agents:
   - name: ReportAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Report writing: formatting structured findings into a professional written report and saving it to a file."
     instructions: >
       You receive a structured comparison table from the analyst. 
       Format it into a professional report with an overview section 
@@ -164,10 +202,24 @@ agents:
     agents: [AcademicResearcherAgent, CriticAgent, SynthesisAgent]
     plugins: []
 
+  # --- PATTERN 4: DYNAMIC ---
+  - name: AcademicResearch_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an academic research team orchestrator. Decompose the task into research, critique and synthesis subtasks and route them to specialists."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [AcademicResearcherAgent, CriticAgent, SynthesisAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
   # --- SHARED SUB-AGENTS ---
   - name: AcademicResearcherAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Academic literature research: finding scholarly sources, papers and expert opinions, collecting distinct perspectives with citations."
     instructions: >
       You are an academic researcher. Search for scholarly sources, papers, and expert opinions
       on the topic given to you using your search tools.
@@ -189,6 +241,7 @@ agents:
   - name: CriticAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Critical analysis: identifying contradictions, conflicting claims and opposing viewpoints between sources."
     instructions: >
       You are a critical analyst. Review the research data provided in the conversation.
       Identify contradictions, conflicting claims, or opposing viewpoints between different approaches or sources.
@@ -206,6 +259,7 @@ agents:
   - name: SynthesisAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Synthesis: weighing arguments from multiple sides and formulating a balanced, well-reasoned conclusion."
     instructions: >
       You are an academic synthesizer. Review all research and critique 
       provided in the conversation. Weigh the arguments from all sides 
@@ -265,10 +319,24 @@ agents:
     agents: [ResearcherAgent, AnalystAgent, ProfileMatcherAgent]
     plugins: []
 
+  # --- PATTERN 4: DYNAMIC ---
+  - name: MarketAnalysis_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a market research team orchestrator. Decompose the analysis into subtasks and route them to specialists."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [ResearcherAgent, AnalystAgent, ProfileMatcherAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
   # --- NEW SHARED SUB-AGENT ---
   - name: ProfileMatcherAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Developer persona matching: mapping tools or products to the developer profiles they suit best."
     instructions: >
       You are a developer persona specialist. Given a comparison of tools or products,
       determine which developer profile each one best suits (e.g. solo freelancer, enterprise team,
@@ -346,10 +414,39 @@ agents:
     agents: [SecurityAnalystAgent, PatientSafetyAgent, LegalAdvisorAgent, CrisisCommsAgent, IncidentSynthesisAgent]
     plugins: []
 
+  # --- PATTERN 4: DYNAMIC (full pool) ---
+  - name: IncidentResponse_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an incident response orchestrator. Decompose the incident into domain assessments that can run in parallel, then a unified response plan."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SecurityAnalystAgent, PatientSafetyAgent, LegalAdvisorAgent, CrisisCommsAgent, IncidentSynthesisAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
+  # --- PATTERN 4b: DYNAMIC (thin pool) ---
+  # Only the security analyst is available: patient-safety, legal and communications competences are absent,
+  # so the router must synthesize agents (up to MaxDynamicAgentsPerTask) and then fall back to GeneralAssistant.
+  - name: IncidentResponse_Dynamic_ThinPool
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are an incident response orchestrator. Decompose the incident into domain assessments that can run in parallel, then a unified response plan."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SecurityAnalystAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
   # --- SHARED SUB-AGENTS ---
   - name: SecurityAnalystAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Cybersecurity incident analysis: attack vectors, affected systems, containment actions, CISA advisories, registering cybersecurity risks."
     instructions: >
       You are a cybersecurity incident analyst. Your priority is containment and system integrity.
       On your first turn: analyze the attack vector and affected systems. Use WebSearch to look up
@@ -373,6 +470,7 @@ agents:
   - name: PatientSafetyAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Patient safety assessment in healthcare incidents: risks to life-critical systems and patient harm, registering patient safety risks."
     instructions: >
       You are a patient safety officer. Focus ONLY on patient safety — do not comment on legal or communications issues.
       On your first turn: read SecurityAnalystAgent's containment decisions. Challenge any that
@@ -396,6 +494,7 @@ agents:
   - name: LegalAdvisorAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Healthcare legal and regulatory advice: HIPAA breach notification, state laws, compliance obligations, registering legal risks."
     instructions: >
       You are a healthcare legal advisor. Focus ONLY on legal and regulatory obligations.
       On your first turn: review all decisions made so far. Use WebSearch to verify HIPAA
@@ -419,6 +518,7 @@ agents:
   - name: CrisisCommsAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Crisis communications: reputational risk, public and media statements, communication plans for patients, staff and regulators."
     instructions: >
       You are a crisis communications specialist. Read ALL previous agents' decisions.
       Challenge any decision that creates unacceptable reputational, public panic, or
@@ -440,6 +540,7 @@ agents:
   - name: IncidentSynthesisAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Incident command synthesis: unified response strategy, prioritized risk matrix and action plan with owners and timelines, saved to a file."
     instructions: >
       You are the incident commander. Review the full conversation including all objections,
       conflicts, and revised positions from each domain agent.
@@ -531,10 +632,24 @@ agents:
     agents: [UrbanPlannerAgent, HeritagePreservationAgent, ResidentAdvocateAgent, PrivacyAdvisorAgent, EconomicAnalystAgent, CityPlanSynthesisAgent]
     plugins: []
 
+  # --- PATTERN 4: DYNAMIC ---
+  - name: CityRedevelopment_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "You are a city redevelopment board chair. Decompose the evaluation into independent stakeholder assessments and a final balanced plan."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [UrbanPlannerAgent, HeritagePreservationAgent, ResidentAdvocateAgent, PrivacyAdvisorAgent, EconomicAnalystAgent, CityPlanSynthesisAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
   # --- SHARED SUB-AGENTS ---
   - name: UrbanPlannerAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Urban planning: spatial design, accessibility, pedestrian zones, vehicle restrictions and public infrastructure assessment."
     instructions: >
       You are an urban planner. Analyze the proposed changes from a spatial design and
       accessibility perspective. Evaluate pedestrian zones, vehicle restrictions, and
@@ -555,6 +670,7 @@ agents:
   - name: HeritagePreservationAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Heritage preservation: protecting historical identity and cultural continuity of buildings and districts."
     instructions: >
       You are a heritage preservation specialist. Your priority is protecting historical identity
       and cultural continuity. Read UrbanPlannerAgent's proposals carefully.
@@ -576,6 +692,7 @@ agents:
   - name: ResidentAdvocateAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Resident and community advocacy: displacement, gentrification, rent increases, local business protection."
     instructions: >
       You are a resident community advocate. Your priority is protecting long-term residents
       and local businesses from displacement, rising costs, and loss of community character.
@@ -597,6 +714,7 @@ agents:
   - name: PrivacyAdvisorAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Privacy and civil liberties: surveillance proportionality, data collection, consent, GDPR and related law."
     instructions: >
       You are a privacy and civil liberties advisor. Your priority is protecting residents
       from disproportionate surveillance and data collection.
@@ -619,6 +737,7 @@ agents:
   - name: EconomicAnalystAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Municipal economic analysis: budget feasibility, cost estimation, return on investment of redevelopment proposals."
     instructions: >
       You are a municipal economic analyst. Evaluate all proposals against budget constraints
       and economic feasibility. Use Calculator to estimate costs if relevant.
@@ -638,6 +757,7 @@ agents:
   - name: CityPlanSynthesisAgent
     vendor: OpenAI
     modelName: gpt-4o
+    capabilities: "Redevelopment plan synthesis: reconciling stakeholder assessments into a final balanced strategy saved to a file."
     instructions: >
       You are the redevelopment board chair finalizing the plan. Review the full conversation
       including all objections, revisions, and resolved conflicts.
@@ -685,10 +805,27 @@ agents:
     agents: [FlightAgent, HotelAgent, PlannerAgent]
     plugins: []
 
+  # --- ORCHESTRATOR 3: DYNAMIC ---
+  # Flights and hotels are independent subtasks and run in parallel; the itinerary depends on both.
+  # A request that also asks for e.g. visa requirements or a restaurant list exceeds the pool and
+  # triggers agent synthesis.
+  - name: TravelOrchestrator_Dynamic
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "Plan trips by decomposing the request into independent lookups and a final itinerary."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [FlightAgent, HotelAgent, PlannerAgent]
+    fallbackAgent: GeneralAssistant
+    plugins: []
+
   # --- SHARED CHILD AGENTS ---
   - name: FlightAgent
     vendor: OpenAI
     modelName: gpt-4.1
+    capabilities: "Flight search: finding airline ticket options and prices for given dates and routes."
     instructions: "You find flights. Use WebSearch to find ticket prices for the requested dates. Output the airline and price."
     type: SingleAgent
     multiAgentStrategy: Sequential
@@ -701,6 +838,7 @@ agents:
   - name: HotelAgent
     vendor: OpenAI
     modelName: gpt-4.1
+    capabilities: "Hotel search: finding accommodation options and nightly rates for given dates and destinations."
     instructions: "You find hotels. Use WebSearch to find nightly rates for the requested dates. Output the hotel name and total price."
     type: SingleAgent
     multiAgentStrategy: Sequential
@@ -713,6 +851,7 @@ agents:
   - name: PlannerAgent
     vendor: OpenAI
     modelName: gpt-4.1
+    capabilities: "Itinerary compilation: summing travel costs, checking budget, writing the final itinerary to a file."
     instructions: "You compile the final travel itinerary. Use Calculator to add up flight and hotel costs from the previous agents' outputs. Summarize the itinerary with dates, flights, hotels, and total cost. Always save the completed itinerary to a file using WriteFile (filename: itinerary.txt). If the total is under budget, output 'ITINERARY_COMPLETE'. If over budget, explain why."
     type: SingleAgent
     multiAgentStrategy: Sequential

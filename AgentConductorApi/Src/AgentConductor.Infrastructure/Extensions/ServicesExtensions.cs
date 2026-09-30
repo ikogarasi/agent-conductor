@@ -41,17 +41,26 @@ public static class ServicesExtensions
     }
 
     /// <summary>
-    /// Provider-backed embeddings when the <c>Embeddings</c> section is present; otherwise the offline hashing
-    /// embedding so the Dynamic strategy still runs (with weaker matching) on a bare demo machine.
+    /// Provider-backed embeddings when <c>Embeddings:Vendor</c> is set and that vendor has credentials; otherwise
+    /// the offline hashing embedding so the Dynamic strategy still runs (with weaker matching) on a bare machine.
     /// </summary>
     public static IServiceCollection AddEmbeddings(this IServiceCollection services, IConfiguration configuration)
     {
-        if (configuration.GetSection(SemanticKernelEmbeddingService.SectionName).Exists())
+        if (HasEmbeddingProvider(configuration))
             services.AddSingleton<IEmbeddingService, SemanticKernelEmbeddingService>();
         else
             services.AddSingleton<IEmbeddingService, LocalHashEmbeddingService>();
 
         return services;
+    }
+
+    public static bool HasEmbeddingProvider(IConfiguration configuration)
+    {
+        string? vendor = configuration[$"{SemanticKernelEmbeddingService.SectionName}:Vendor"];
+        if (string.IsNullOrWhiteSpace(vendor)) return false;
+
+        // Ollama needs no key; every other supported vendor needs an API key in AiVendors.
+        return vendor == "Ollama" || !string.IsNullOrWhiteSpace(configuration[$"AiVendors:{vendor}:ApiKey"]);
     }
 
     /// <summary>
