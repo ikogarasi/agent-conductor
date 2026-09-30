@@ -6,4 +6,7 @@
     <Project Path="Src/AgentConductor.Orchestration/AgentConductor.Orchestration.csproj" />
     <Project Path="Src/AgentConductorApi/AgentConductorApi.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/AgentConductor.Orchestration.Tests/AgentConductor.Orchestration.Tests.csproj" />
+  </Folder>
 </Solution>
