@@ -2,9 +2,11 @@ using AgentConductor.Application.Interfaces;
 using AgentConductor.Application.Plugins.Interfaces;
 using AgentConductor.Application.Plugins.Registry;
 using AgentConductor.Domain.Interfaces;
+using AgentConductor.Infrastructure.Embeddings;
 using AgentConductor.Infrastructure.Persistence;
 using AgentConductor.Infrastructure.Persistence.InMemory;
 using AgentConductor.Infrastructure.Persistence.Repositories;
+using AgentConductor.Orchestration.Embeddings;
 using AgentConductor.Orchestration.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -32,7 +34,22 @@ public static class ServicesExtensions
         services.AddScoped<ITraceFileWriter, TraceFileWriter>();
 
         services.AddPersistence(configuration);
-        services.AddOrchestration();
+        services.AddEmbeddings(configuration);
+        services.AddOrchestration(configuration);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Provider-backed embeddings when the <c>Embeddings</c> section is present; otherwise the offline hashing
+    /// embedding so the Dynamic strategy still runs (with weaker matching) on a bare demo machine.
+    /// </summary>
+    public static IServiceCollection AddEmbeddings(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (configuration.GetSection(SemanticKernelEmbeddingService.SectionName).Exists())
+            services.AddSingleton<IEmbeddingService, SemanticKernelEmbeddingService>();
+        else
+            services.AddSingleton<IEmbeddingService, LocalHashEmbeddingService>();
 
         return services;
     }

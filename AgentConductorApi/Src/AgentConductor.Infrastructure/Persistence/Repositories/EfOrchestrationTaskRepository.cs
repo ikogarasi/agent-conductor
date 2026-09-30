@@ -29,11 +29,36 @@ public sealed class EfOrchestrationTaskRepository(
     {
         using var _ = await _gate.EnterAsync(ct);
 
-        // The aggregate is tracked after AddAsync/GetByIdAsync; new subtasks or steps appended to the
-        // navigation collections are discovered by change tracking. Attach covers detached instances.
-        if (_db.Entry(task).State == EntityState.Detached)
-            _db.Tasks.Update(task);
+        // Subtasks/steps appended during a run carry pre-assigned Guid keys, so change tracking would treat them
+        // as Modified (UPDATE of a missing row). Mark untracked children as Added explicitly.
+        _db.ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            if (_db.Entry(task).State == EntityState.Detached)
+            {
+                _db.Tasks.Update(task);
+            }
+            else
+            {
+                foreach (var subtask in task.Subtasks)
+                {
+                    if (_db.Entry(subtask).State == EntityState.Detached)
+                        _db.Subtasks.Add(subtask);
 
-        await _db.SaveChangesAsync(ct);
+                    foreach (var step in subtask.ExecutionSteps)
+                    {
+                        if (_db.Entry(step).State == EntityState.Detached)
+                            _db.ExecutionSteps.Add(step);
+                    }
+                }
+            }
+
+            _db.ChangeTracker.DetectChanges();
+            await _db.SaveChangesAsync(ct);
+        }
+        finally
+        {
+            _db.ChangeTracker.AutoDetectChangesEnabled = true;
+        }
     }
 }
