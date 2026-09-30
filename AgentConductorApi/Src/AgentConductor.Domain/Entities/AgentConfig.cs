@@ -23,4 +23,15 @@ public class AgentConfig
     public string TerminalInstructions { get; set; } = string.Empty;
 
     public MultiAgentStrategy MultiAgentStrategy { get; set; }
+
+    /// <summary>
+    /// Competence description used by the capability matcher. Optional: when empty, the instructions are used.
+    /// </summary>
+    public string Capabilities { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Dynamic orchestrators only: name of the general-purpose agent used when no agent matches and the
+    /// dynamic agent budget is exhausted.
+    /// </summary>
+    public string FallbackAgent { get; set; } = string.Empty;
 }
