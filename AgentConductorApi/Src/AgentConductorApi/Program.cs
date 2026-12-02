@@ -19,7 +19,7 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+        policy.AllowAnyOrigin()
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -34,13 +34,19 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    if (AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlServer(app.Configuration))
+    if (AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesDatabase(app.Configuration))
     {
         using var scope = app.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AgentConductorDbContext>().Database.MigrateAsync();
+        var db = scope.ServiceProvider.GetRequiredService<AgentConductorDbContext>();
+
+        // The migrations are generated for SQL Server; a SQLite file is created straight from the model.
+        if (AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlite(app.Configuration))
+            await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
     }
 }
-else if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesSqlServer(app.Configuration))
+else if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.UsesDatabase(app.Configuration))
 {
     app.Logger.LogWarning("ConnectionStrings:AgentConductor is not set; orchestration data is kept in memory only.");
 }
@@ -51,6 +57,11 @@ if (!AgentConductor.Infrastructure.Extensions.ServicesExtensions.HasEmbeddingPro
 }
 
 app.UseCors();
-app.UseHttpsRedirection();
+// The dev UI reaches the API through the Vite proxy over plain http; redirecting to https would send the browser
+// to another origin and make every call fail with a CORS error.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.MapControllers();
 app.Run();

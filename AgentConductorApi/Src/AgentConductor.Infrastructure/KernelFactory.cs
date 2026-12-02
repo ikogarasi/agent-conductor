@@ -34,6 +34,9 @@ public class KernelFactory(
         return Task.FromResult(kernel);
     }
 
+    // One shared client: counts the tokens of every chat-completion response (see TokenUsageHandler).
+    private static readonly HttpClient UsageClient = new(new TokenUsageHandler(new HttpClientHandler()));
+
     private void RegisterChatCompletion(IKernelBuilder builder, KernelCreationRequest request)
     {
         string vendor = request.AiVendorName;
@@ -46,13 +49,13 @@ public class KernelFactory(
                     ?? throw new InvalidOperationException($"{section}:Endpoint is not configured.");
                 string azureApiKey = _configuration[$"{section}:ApiKey"]
                     ?? throw new InvalidOperationException($"{section}:ApiKey is not configured.");
-                builder.AddAzureOpenAIChatCompletion(request.ModelName, azureEndpoint, azureApiKey);
+                builder.AddAzureOpenAIChatCompletion(request.ModelName, azureEndpoint, azureApiKey, httpClient: UsageClient);
                 break;
 
             case "OpenAI":
                 string openAiApiKey = _configuration[$"{section}:ApiKey"]
                     ?? throw new InvalidOperationException($"{section}:ApiKey is not configured.");
-                builder.AddOpenAIChatCompletion(request.ModelName, openAiApiKey);
+                builder.AddOpenAIChatCompletion(request.ModelName, openAiApiKey, httpClient: UsageClient);
                 break;
 
             case "Ollama":
@@ -60,7 +63,8 @@ public class KernelFactory(
                 builder.AddOpenAIChatCompletion(
                     request.ModelName,
                     endpoint: new Uri($"{ollamaEndpoint.TrimEnd('/')}/v1"),
-                    apiKey: "ollama");
+                    apiKey: "ollama",
+                    httpClient: UsageClient);
                 break;
 
             case "Google":
@@ -71,7 +75,8 @@ public class KernelFactory(
                 builder.AddOpenAIChatCompletion(
                     request.ModelName,
                     endpoint: new Uri(googleEndpoint),
-                    apiKey: googleApiKey);
+                    apiKey: googleApiKey,
+                    httpClient: UsageClient);
                 break;
 
             default:

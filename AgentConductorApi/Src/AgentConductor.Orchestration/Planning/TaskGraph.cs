@@ -102,6 +102,9 @@ public sealed class TaskGraph
             foreach (var dep in node.DependsOn.Where(d => !allowedDeps.Contains(d)))
                 errors.Add($"Replacement node '{node.Key}' depends on unknown or superseded node '{dep}'.");
         }
+        if (errors.Count == 0)
+            AttachOrphanedSurvivors(survivors, affected, replacement);
+
         errors.AddRange(Validate(survivors.Concat(replacement)));
         if (errors.Count > 0)
             throw new InvalidTaskGraphException(errors);
@@ -116,6 +119,48 @@ public sealed class TaskGraph
             node.ParentSubtaskId ??= failed.Id;
             _all.Add(node);
         }
+    }
+
+    /// <summary>
+    /// Repairs a planner slip before <see cref="ReplaceSubgraph"/>: dependencies of the replacement that name a node
+    /// that is superseded (by this or an earlier re-plan) are dropped, because the replacement stands in for that work.
+    /// Unknown ids are left in place so that validation still rejects them. Returns the pruned (node key, dropped id) pairs.
+    /// </summary>
+    public IReadOnlyList<(string Node, Guid Dependency)> PruneDeadDependencies(Subtask failed, IReadOnlyList<Subtask> replacement)
+    {
+        var dead = _all.Where(s => s.Status == SubtaskStatus.Superseded).Select(s => s.Id)
+            .Append(failed.Id).Concat(GetDescendants(failed.Id).Select(s => s.Id)).ToHashSet();
+        var pruned = new List<(string, Guid)>();
+        foreach (var node in replacement)
+            foreach (Guid d in node.DependsOn.Where(dead.Contains).ToList())
+            {
+                node.DependsOn.Remove(d);
+                pruned.Add((node.Key, d));
+            }
+        return pruned;
+    }
+
+    /// <summary>
+    /// A surviving node (for example a replacement flight search that is still running) may have been consumed only by
+    /// superseded nodes. Its result must not be lost: the replacement's sink nodes take it as an additional dependency.
+    /// Survivors never depend on replacement nodes, so this cannot create a cycle.
+    /// </summary>
+    private static void AttachOrphanedSurvivors(
+        IReadOnlyList<Subtask> survivors, IReadOnlyList<Subtask> affected, IReadOnlyList<Subtask> replacement)
+    {
+        if (replacement.Count == 0)
+            return;
+
+        var orphans = survivors
+            .Where(s => affected.Any(a => a.DependsOn.Contains(s.Id)))
+            .Where(s => !survivors.Any(o => o.DependsOn.Contains(s.Id)))
+            .Where(s => !replacement.Any(r => r.DependsOn.Contains(s.Id)))
+            .ToList();
+
+        var sinks = replacement.Where(r => !replacement.Any(o => o.DependsOn.Contains(r.Id))).ToList();
+        foreach (var sink in sinks)
+            foreach (var orphan in orphans.Where(o => !sink.DependsOn.Contains(o.Id)))
+                sink.DependsOn.Add(orphan.Id);
     }
 
     /// <summary>Structural validation: unique ids, known dependencies, no cycles.</summary>

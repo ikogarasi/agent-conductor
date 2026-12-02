@@ -1,4 +1,5 @@
 using AgentConductor.Application.Interfaces;
+using AgentConductor.Application.Responses;
 using AgentConductor.Domain.Entities;
 using AgentConductor.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -84,6 +85,7 @@ internal sealed class AiGroupChatManager : GroupChatManager
         IChatCompletionService chatService = _kernel.GetRequiredService<IChatCompletionService>();
         ChatMessageContent result = await chatService.GetChatMessageContentAsync(
             selectionHistory, cancellationToken: cancellationToken);
+        LlmCallCounter.Record();
 
         string response = result.Content?.Trim() ?? _agentNames[0];
 

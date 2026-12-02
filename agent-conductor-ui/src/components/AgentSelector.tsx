@@ -9,6 +9,7 @@ interface Props {
 const strategyBadge: Record<string, string> = {
   Sequential: 'bg-amber-50 text-amber-700 border-amber-200',
   GroupChat: 'bg-violet-50 text-violet-700 border-violet-200',
+  Dynamic: 'bg-indigo-50 text-indigo-700 border-indigo-200',
 };
 
 const typeBadge: Record<string, string> = {
@@ -17,7 +18,7 @@ const typeBadge: Record<string, string> = {
 };
 
 export function AgentSelector({ agents, selected, onSelect }: Props) {
-  const orchestrators = agents.filter((a) => a.type === 'MultiAgent');
+  const orchestrators = agents.filter((a) => a.type === 'MultiAgent' || a.type === 'Dynamic');
   const singleAgents = agents.filter((a) => a.type === 'SingleAgent');
 
   return (

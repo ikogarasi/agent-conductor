@@ -36,8 +36,18 @@ public class InvokeOrchestrationCommandHandler(
                 : config.MultiAgentStrategy.ToString())
             : null;
 
+        using LlmCallCounter? calls = traceBuilder is null ? null : LlmCallCounter.Begin();
+
         ChatOrchestrationResult result = await _orchestrator.OrchestrateAsync(
             config.Name, sessionId, history, cancellationToken, traceBuilder);
+
+        if (calls is not null)
+        {
+            if (calls.HttpCalls > 0)
+                traceBuilder!.AddOrchestratorOverheadFromTotals(calls.HttpCalls, calls.HttpInputTokens, calls.HttpOutputTokens);
+            else
+                traceBuilder!.AddOrchestratorOverhead(calls.Calls, calls.OverheadInputTokens, calls.OverheadOutputTokens);
+        }
 
         foreach (ChatMessageContent response in result.Messages)
         {

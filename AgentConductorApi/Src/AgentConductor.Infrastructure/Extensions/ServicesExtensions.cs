@@ -73,7 +73,14 @@ public static class ServicesExtensions
 
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
-            services.AddDbContext<AgentConductorDbContext>(o => o.UseSqlServer(connectionString));
+            // The provider is chosen explicitly (Persistence:Provider = SqlServer | Sqlite); SQL Server is the default.
+            services.AddDbContext<AgentConductorDbContext>(o =>
+            {
+                if (UsesSqlite(configuration))
+                    o.UseSqlite(connectionString);
+                else
+                    o.UseSqlServer(connectionString);
+            });
             services.AddScoped<DbContextGate>();
             services.AddScoped<IOrchestrationTaskRepository, EfOrchestrationTaskRepository>();
             services.AddScoped<IAgentDefinitionRepository, EfAgentDefinitionRepository>();
@@ -90,6 +97,11 @@ public static class ServicesExtensions
         return services;
     }
 
-    public static bool UsesSqlServer(IConfiguration configuration) =>
+    /// <summary>True when a database (SQL Server or SQLite) is configured; otherwise the in-memory store is used.</summary>
+    public static bool UsesDatabase(IConfiguration configuration) =>
         !string.IsNullOrWhiteSpace(configuration.GetConnectionString(ConnectionStringName));
+
+    /// <summary>True when <c>Persistence:Provider</c> selects SQLite instead of SQL Server.</summary>
+    public static bool UsesSqlite(IConfiguration configuration) =>
+        string.Equals(configuration["Persistence:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
 }

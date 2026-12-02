@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using AgentConductor.Orchestration.Tools;
 using AgentConductor.Domain.Entities;
 using AgentConductor.Domain.Enums;
 using AgentConductor.Domain.Interfaces;
@@ -45,6 +46,7 @@ public sealed class DynamicOrchestrationStrategy(
         var config = context.Config;
         var trace = context.Trace;
         var target = new LlmTarget(config.Vendor, config.ModelName);
+        using var toolScope = PluginScope.Begin(config.Plugins.Select(p => p.Name));
 
         var task = new OrchestrationTask
         {
@@ -61,7 +63,7 @@ public sealed class DynamicOrchestrationStrategy(
         await _registry.InitializeAsync(config, context.SessionId, ct);
 
         // ---- Plan ----
-        TaskGraph graph = await PlanAsync(task, target, log, ct);
+        (TaskGraph graph, bool concatenate) = await PlanAsync(task, target, log, ct);
         task.Status = OrchestrationTaskStatus.Executing;
         await _tasks.SaveAsync(task, ct);
 
@@ -117,7 +119,7 @@ public sealed class DynamicOrchestrationStrategy(
 
         if (terminalFailure is null)
         {
-            task.FinalResult = await AggregateAsync(task, graph, target, log, trace, ct);
+            task.FinalResult = await AggregateAsync(task, graph, concatenate, target, log, trace, ct);
             task.Status = OrchestrationTaskStatus.Completed;
         }
         else
@@ -138,13 +140,14 @@ public sealed class DynamicOrchestrationStrategy(
         return new OrchestrationResult([.. messages], task.Id);
     }
 
-    private async Task<TaskGraph> PlanAsync(OrchestrationTask task, LlmTarget target, IDecisionLog log, CancellationToken ct)
+    private async Task<(TaskGraph Graph, bool Concatenate)> PlanAsync(OrchestrationTask task, LlmTarget target, IDecisionLog log, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
         TaskPlan plan = await _planner.PlanAsync(target, task.Description, ct);
 
         List<Subtask> subtasks;
         TaskGraph graph;
+        bool concatenate = string.Equals(plan.Assembly?.Trim(), "concatenate", StringComparison.OrdinalIgnoreCase);
         try
         {
             subtasks = PlanMaterializer.Materialize(plan, task.Id);
@@ -164,13 +167,14 @@ public sealed class DynamicOrchestrationStrategy(
             });
             graph = new TaskGraph(task.Subtasks);
             plan.Rationale += $" [Graph invalid: {string.Join(" ", ex.Errors)} - collapsed to a single subtask.]";
+            concatenate = false;
         }
 
         await log.LogAsync(OrchestratorDecisionType.Decomposition,
             $"Decomposed into {graph.Active.Count} subtask(s): {string.Join(", ", graph.Active.Select(s => $"{s.Key}{DepsText(s, graph)}"))}. {plan.Rationale}",
             payload: new { Plan = plan }, elapsedMs: sw.Elapsed.TotalMilliseconds, ct: ct);
 
-        return graph;
+        return (graph, concatenate);
     }
 
     private async Task RunNodeAsync(
@@ -239,36 +243,57 @@ public sealed class DynamicOrchestrationStrategy(
         var superseded = new List<Subtask> { failed };
         superseded.AddRange(graph.GetDescendants(failed.Id));
 
-        TaskPlan plan = await _planner.ReplanAsync(target,
-            new ReplanRequest(
-                task.Description,
-                failed,
-                failed.FailureReason ?? "unknown",
-                succeeded,
-                superseded,
-                task.Subtasks.Select(s => s.Key).ToList()), ct);
-
-        try
+        // An invalid replacement graph (for example a dependency on a superseded node) is a planner slip, not a reason
+        // to abandon the task: the planner gets the validation error once and may correct itself.
+        string? feedback = null;
+        for (int attempt = 1; attempt <= 2; attempt++)
         {
-            var replacement = PlanMaterializer.Materialize(plan, task.Id, task.Subtasks);
-            graph.ReplaceSubgraph(failed, replacement);
+            TaskPlan plan = await _planner.ReplanAsync(target,
+                new ReplanRequest(
+                    task.Description,
+                    failed,
+                    failed.FailureReason ?? "unknown",
+                    succeeded,
+                    superseded,
+                    task.Subtasks.Select(s => s.Key).ToList(),
+                    feedback), ct);
 
-            await log.LogAsync(OrchestratorDecisionType.Replanning,
-                $"Re-plan #{replanNumber}: '{failed.Key}' failed ({failed.FailureReason}); superseded [{string.Join(", ", superseded.Select(s => s.Key))}], added [{string.Join(", ", replacement.Select(r => $"{r.Key}{DepsText(r, graph)}"))}]; {succeeded.Count} completed subtask(s) preserved. {plan.Rationale}",
-                failed.Id, payload: new { Plan = plan, Superseded = superseded.Select(s => s.Key) }, elapsedMs: sw.Elapsed.TotalMilliseconds, ct: ct);
-            return true;
+            try
+            {
+                var replacement = PlanMaterializer.Materialize(plan, task.Id, task.Subtasks);
+                var pruned = graph.PruneDeadDependencies(failed, replacement);
+                graph.ReplaceSubgraph(failed, replacement);
+                if (pruned.Count > 0)
+                    plan.Rationale += $" [Dropped {pruned.Count} dependency(ies) on superseded nodes: {string.Join(", ", pruned.Select(p => $"{p.Node}->{task.Subtasks.FirstOrDefault(s => s.Id == p.Dependency)?.Key}"))}.]";
+
+                await log.LogAsync(OrchestratorDecisionType.Replanning,
+                    $"Re-plan #{replanNumber}: '{failed.Key}' failed ({failed.FailureReason}); superseded [{string.Join(", ", superseded.Select(s => s.Key))}], added [{string.Join(", ", replacement.Select(r => $"{r.Key}{DepsText(r, graph)}"))}]; {succeeded.Count} completed subtask(s) preserved. {plan.Rationale}",
+                    failed.Id, payload: new { Plan = plan, Superseded = superseded.Select(s => s.Key) }, elapsedMs: sw.Elapsed.TotalMilliseconds, ct: ct);
+                return true;
+            }
+            catch (InvalidTaskGraphException ex)
+            {
+                feedback = ReadableErrors(ex, task.Subtasks);
+                await log.LogAsync(OrchestratorDecisionType.Replanning,
+                    $"Re-plan #{replanNumber} for '{failed.Key}' rejected{(attempt == 1 ? "; asking the planner to correct it once" : string.Empty)}: {feedback}",
+                    failed.Id, payload: new { Plan = plan }, elapsedMs: sw.Elapsed.TotalMilliseconds, ct: ct);
+            }
         }
-        catch (InvalidTaskGraphException ex)
-        {
-            await log.LogAsync(OrchestratorDecisionType.Replanning,
-                $"Re-plan #{replanNumber} for '{failed.Key}' rejected: {string.Join(" ", ex.Errors)}",
-                failed.Id, payload: new { Plan = plan }, elapsedMs: sw.Elapsed.TotalMilliseconds, ct: ct);
-            return false;
-        }
+
+        return false;
+    }
+
+    /// <summary>Graph errors name nodes by id; the planner and the decision log only know keys.</summary>
+    private static string ReadableErrors(InvalidTaskGraphException ex, IEnumerable<Subtask> subtasks)
+    {
+        string text = string.Join(" ", ex.Errors);
+        foreach (Subtask s in subtasks)
+            text = text.Replace(s.Id.ToString(), s.Key, StringComparison.OrdinalIgnoreCase);
+        return text;
     }
 
     private async Task<string> AggregateAsync(
-        OrchestrationTask task, TaskGraph graph, LlmTarget target, IDecisionLog log,
+        OrchestrationTask task, TaskGraph graph, bool concatenate, LlmTarget target, IDecisionLog log,
         Application.Responses.OrchestrationTraceBuilder? trace, CancellationToken ct)
     {
         var sinks = graph.Sinks();
@@ -277,6 +302,16 @@ public sealed class DynamicOrchestrationStrategy(
             await log.LogAsync(OrchestratorDecisionType.Aggregation,
                 $"Single sink '{sinks[0].Key}'; its output is the final result.", sinks[0].Id, sinks[0].AssignedAgentName ?? string.Empty, ct: ct);
             return sinks[0].Output ?? string.Empty;
+        }
+
+        if (concatenate)
+        {
+            // The planner declared the deliverable to be the per-item outputs one after another: joining them needs no model
+            // call, and re-generating thousands of tokens of finished text through the aggregator would only add latency.
+            await log.LogAsync(OrchestratorDecisionType.Aggregation,
+                $"Concatenated {sinks.Count} sink outputs [{string.Join(", ", sinks.Select(s => s.Key))}] without a model call (planner assembly = concatenate).",
+                payload: new { Sinks = sinks.Select(s => s.Key), Mode = "concatenate" }, ct: ct);
+            return string.Join(Environment.NewLine + Environment.NewLine, sinks.Select(s => (s.Output ?? string.Empty).Trim()));
         }
 
         var sw = Stopwatch.StartNew();

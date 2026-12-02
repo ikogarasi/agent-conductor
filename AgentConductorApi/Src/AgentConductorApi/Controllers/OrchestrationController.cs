@@ -14,6 +14,7 @@ namespace AgentConductorApi.Controllers;
 [ApiController]
 public class OrchestrationController(
     ICommandHandler<InvokeOrchestrationCommand, OrchestrationResponse> _handler,
+    ICommandHandler<CompareStrategiesCommand, ComparisonResponse> _compareHandler,
     IAgentConfigProvider _configProvider,
     IOrchestrationTaskRepository _tasks,
     IOrchestratorLogRepository _logs,
@@ -21,6 +22,8 @@ public class OrchestrationController(
 {
     private static readonly string OutputDirectory = Path.Combine(
         AppContext.BaseDirectory, "output");
+
+    private static readonly string[] StrategyOrder = ["SingleAgent", "Sequential", "GroupChat", "Dynamic"];
 
     [HttpPost("Invoke")]
     public async Task<IActionResult> InvokeOrchestration(
@@ -51,7 +54,8 @@ public class OrchestrationController(
         {
             a.Name,
             Type = a.Type.ToString(),
-            Strategy = a.Type == AgentType.Dynamic ? "Dynamic" : a.MultiAgentStrategy.ToString(),
+            Strategy = CompareStrategiesCommandHandler.StrategyName(a),
+            Scenario = string.IsNullOrWhiteSpace(a.Scenario) ? null : a.Scenario,
             a.Vendor,
             a.ModelName,
             a.Instructions,
@@ -62,6 +66,69 @@ public class OrchestrationController(
         });
 
         return Ok(agents);
+    }
+
+    /// <summary>Orchestrators grouped by scenario: the sets that can be compared side by side.</summary>
+    [HttpGet("Scenarios")]
+    public IActionResult GetScenarios()
+    {
+        var scenarios = _configProvider.GetAll().Values
+            .Where(a => !string.IsNullOrWhiteSpace(a.Scenario))
+            .GroupBy(a => a.Scenario, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new
+            {
+                Name = g.Key,
+                Agents = g
+                    .Select(a => new { a.Name, Strategy = CompareStrategiesCommandHandler.StrategyName(a) })
+                    .OrderBy(a => Array.IndexOf(StrategyOrder, a.Strategy))
+                    .ThenBy(a => a.Name)
+                    .ToArray()
+            })
+            .OrderBy(s => s.Name);
+
+        return Ok(scenarios);
+    }
+
+    /// <summary>
+    /// Runs one task under every orchestrator of a scenario (or under an explicit list of agents), sequentially,
+    /// and returns time, LLM calls, tokens and the final answer per strategy.
+    /// </summary>
+    [HttpPost("Compare")]
+    public async Task<IActionResult> Compare([FromBody] CompareRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest(new { error = "Message is required." });
+
+        var all = _configProvider.GetAll();
+        string[] names;
+        if (request.AgentNames is { Length: > 0 })
+        {
+            names = request.AgentNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            string[] unknown = names.Where(n => !all.ContainsKey(n)).ToArray();
+            if (unknown.Length > 0)
+                return BadRequest(new { error = $"Unknown agent(s): {string.Join(", ", unknown)}." });
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Scenario))
+        {
+            names = all.Values
+                .Where(a => string.Equals(a.Scenario, request.Scenario, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(a => Array.IndexOf(StrategyOrder, CompareStrategiesCommandHandler.StrategyName(a)))
+                .ThenBy(a => a.Name)
+                .Select(a => a.Name)
+                .ToArray();
+            if (names.Length == 0)
+                return NotFound(new { error = $"Scenario '{request.Scenario}' not found." });
+        }
+        else
+        {
+            return BadRequest(new { error = "Provide either Scenario or AgentNames." });
+        }
+
+        _logger.LogInformation("Comparing {Count} orchestrator(s) [{Names}] on one task.", names.Length, string.Join(", ", names));
+
+        ComparisonResponse response = await _compareHandler.Handle(
+            new CompareStrategiesCommand(request.Message, request.Scenario, names), cancellationToken);
+        return Ok(response);
     }
 
     /// <summary>Dynamic task with its subtask graph and every execution step (the subtask tree for the UI).</summary>
@@ -92,6 +159,8 @@ public class OrchestrationController(
                 s.Description,
                 s.RequiredCapabilities,
                 s.ExpectedOutput,
+                s.OutputFields,
+                Verification = s.VerificationCriteria,
                 DependsOn = s.DependsOn.Select(d => subtasksById.GetValueOrDefault(d, d.ToString())).ToArray(),
                 ParentSubtask = s.ParentSubtaskId is { } p ? subtasksById.GetValueOrDefault(p, p.ToString()) : null,
                 s.Status,

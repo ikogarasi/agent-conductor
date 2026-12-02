@@ -5,6 +5,7 @@ agents:
 
   # --- PATTERN 1: SINGLE AGENT ---
   - name: Researcher_Single
+    scenario: VectorDatabaseResearch
     vendor: OpenAI
     modelName: gpt-4o
     instructions: "You are a research assistant. You search the web for information, fetch content from sources, and produce structured written reports. You MUST save the final report to 'vector_db_comparison.txt' using WriteFile before finishing your response."
@@ -20,6 +21,7 @@ agents:
 
   # --- PATTERN 2: SEQUENTIAL ---
   - name: Research_Sequential
+    scenario: VectorDatabaseResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a research team orchestrator. You coordinate a team of specialists to research topics, analyze findings, and deliver written reports."
@@ -32,6 +34,7 @@ agents:
 
   # --- PATTERN 3: GROUP CHAT ---
   - name: Research_GroupChat
+    scenario: VectorDatabaseResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a research team orchestrator. You coordinate a team of specialists to research topics, analyze findings, and deliver written reports."
@@ -56,6 +59,7 @@ agents:
   # most competent agent from `agents` by embedding similarity, or a new agent is synthesized when none
   # is competent. `fallbackAgent` is used when the per-task budget for new agents is exhausted.
   - name: Research_Dynamic
+    scenario: VectorDatabaseResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a research team orchestrator. Decompose research tasks into focused subtasks and route them to specialists."
@@ -154,6 +158,7 @@ agents:
 
   # --- PATTERN 1: SINGLE AGENT ---
   - name: AcademicResearcher_Single
+    scenario: AcademicResearch
     vendor: OpenAI
     modelName: gpt-4o
     instructions: "You are an academic research assistant. You search for scholarly information, analyze multiple perspectives, identify contradictions between them, and formulate balanced conclusions."
@@ -168,6 +173,7 @@ agents:
 
   # --- PATTERN 2: SEQUENTIAL ---
   - name: AcademicResearch_Sequential
+    scenario: AcademicResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an academic research team orchestrator. You coordinate specialists to research a topic, identify contradictions, and synthesize a balanced conclusion."
@@ -180,6 +186,7 @@ agents:
 
   # --- PATTERN 3: GROUP CHAT ---
   - name: AcademicResearch_GroupChat
+    scenario: AcademicResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an academic research team orchestrator. You coordinate specialists to research a topic, identify contradictions, and synthesize a balanced conclusion."
@@ -204,6 +211,7 @@ agents:
 
   # --- PATTERN 4: DYNAMIC ---
   - name: AcademicResearch_Dynamic
+    scenario: AcademicResearch
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an academic research team orchestrator. Decompose the task into research, critique and synthesis subtasks and route them to specialists."
@@ -279,6 +287,7 @@ agents:
 
   # --- PATTERN 1: SINGLE AGENT ---
   - name: MarketAnalyst_Single
+    scenario: MarketAnalysis
     vendor: OpenAI
     modelName: gpt-4o
     instructions: "You are a market research analyst. You find products and services in a given market, compare them by price and capabilities, and match each to the developer profile it best suits."
@@ -293,6 +302,7 @@ agents:
 
   # --- PATTERN 2: SEQUENTIAL ---
   - name: MarketAnalysis_Sequential
+    scenario: MarketAnalysis
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a market research team orchestrator. You coordinate specialists to identify market players, compare their offerings, and map each to suitable developer profiles."
@@ -305,6 +315,7 @@ agents:
 
   # --- PATTERN 3: GROUP CHAT ---
   - name: MarketAnalysis_GroupChat
+    scenario: MarketAnalysis
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a market research team orchestrator. You coordinate specialists to identify market players, compare their offerings, and map each to suitable developer profiles."
@@ -321,6 +332,7 @@ agents:
 
   # --- PATTERN 4: DYNAMIC ---
   - name: MarketAnalysis_Dynamic
+    scenario: MarketAnalysis
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a market research team orchestrator. Decompose the analysis into subtasks and route them to specialists."
@@ -356,6 +368,7 @@ agents:
 
   # --- PATTERN 1: SINGLE AGENT ---
   - name: IncidentResponder_Single
+    scenario: IncidentResponse
     vendor: OpenAI
     modelName: gpt-4o
     instructions: "You are a senior incident response coordinator. You analyze complex incidents from cybersecurity, patient safety, legal, and communications perspectives. You register all identified risks using RiskMatrix, then produce a prioritized action plan and save it using WriteFile."
@@ -372,6 +385,7 @@ agents:
 
   # --- PATTERN 2: SEQUENTIAL ---
   - name: IncidentResponse_Sequential
+    scenario: IncidentResponse
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an incident response team orchestrator. You coordinate domain specialists to assess a complex incident from all angles and produce a unified response strategy."
@@ -384,6 +398,7 @@ agents:
 
   # --- PATTERN 3: GROUP CHAT ---
   - name: IncidentResponse_GroupChat
+    scenario: IncidentResponse
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an incident response team orchestrator. You coordinate domain specialists to assess a complex incident from all angles and produce a unified response strategy."
@@ -416,6 +431,7 @@ agents:
 
   # --- PATTERN 4: DYNAMIC (full pool) ---
   - name: IncidentResponse_Dynamic
+    scenario: IncidentResponse
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an incident response orchestrator. Decompose the incident into domain assessments that can run in parallel, then a unified response plan."
@@ -431,6 +447,7 @@ agents:
   # Only the security analyst is available: patient-safety, legal and communications competences are absent,
   # so the router must synthesize agents (up to MaxDynamicAgentsPerTask) and then fall back to GeneralAssistant.
   - name: IncidentResponse_Dynamic_ThinPool
+    scenario: IncidentResponse
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are an incident response orchestrator. Decompose the incident into domain assessments that can run in parallel, then a unified response plan."
@@ -570,6 +587,7 @@ agents:
 
   # --- PATTERN 1: SINGLE AGENT ---
   - name: CityPlanner_Single
+    scenario: CityRedevelopment
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a multidisciplinary urban planning consultant. You analyze redevelopment proposals from urban design, heritage preservation, resident welfare, privacy, and economic perspectives. You identify trade-offs, challenge problematic assumptions, and produce a balanced redevelopment strategy. You MUST save the full report to 'city_redevelopment_plan.txt' using WriteFile before finishing your response."
@@ -585,6 +603,7 @@ agents:
 
   # --- PATTERN 2: SEQUENTIAL ---
   - name: CityRedevelopment_Sequential
+    scenario: CityRedevelopment
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a city redevelopment board chair. You coordinate domain specialists to evaluate proposals, surface conflicts, and produce a balanced redevelopment plan."
@@ -597,6 +616,7 @@ agents:
 
   # --- PATTERN 3: GROUP CHAT ---
   - name: CityRedevelopment_GroupChat
+    scenario: CityRedevelopment
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a city redevelopment board chair. You coordinate domain specialists to evaluate proposals, surface conflicts, and produce a balanced redevelopment plan."
@@ -634,6 +654,7 @@ agents:
 
   # --- PATTERN 4: DYNAMIC ---
   - name: CityRedevelopment_Dynamic
+    scenario: CityRedevelopment
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "You are a city redevelopment board chair. Decompose the evaluation into independent stakeholder assessments and a final balanced plan."
@@ -783,6 +804,7 @@ agents:
 
   # --- ORCHESTRATOR 1: SEQUENTIAL ---
   - name: TravelOrchestrator_Sequential
+    scenario: TravelPlanning
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "Run the travel planning pipeline. Extract flight info, then hotel info, then compile the final itinerary."
@@ -795,6 +817,7 @@ agents:
 
   # --- ORCHESTRATOR 2: GROUPCHAT ---
   - name: TravelOrchestrator_GroupChat
+    scenario: TravelPlanning
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "Manage the travel planning team. Ensure the final itinerary is under the user's budget."
@@ -810,6 +833,7 @@ agents:
   # A request that also asks for e.g. visa requirements or a restaurant list exceeds the pool and
   # triggers agent synthesis.
   - name: TravelOrchestrator_Dynamic
+    scenario: TravelPlanning
     vendor: OpenAI
     modelName: gpt-4.1
     instructions: "Plan trips by decomposing the request into independent lookups and a final itinerary."
@@ -861,3 +885,686 @@ agents:
     agents: []
     selectionInstructions: ""
     terminalInstructions: ""
+  # ============================================================
+  # EVALUATION SCENARIOS (Chapter 4) - offline tools, deterministic world, known answer key
+  # ============================================================
+
+  # --- WideTable: many independent lookups -> one table (parallelism should pay off) ---
+  - name: WideTable_Single
+    scenario: WideTable
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You build tables of company facts from an internal document archive using the Corpus tools (Search, Read).
+      For EVERY company asked for: search by its name, read its profile AND its annual report, and read any correction notice that exists;
+      a correction notice overrides the figure it corrects. Use only facts found in the archive, never quoted press figures.
+      Answer with one markdown table with exactly the requested columns and one row per company.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: Corpus
+
+  - name: WideTable_Sequential
+    scenario: WideTable
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a collector and a formatter to build a table of company facts from the archive.
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [CorpusCollectorAgent, TableFormatterAgent]
+    plugins: []
+
+  - name: WideTable_GroupChat
+    scenario: WideTable
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a collector and a formatter to build a table of company facts from the archive.
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent:
+      - If no agent has responded yet: select CorpusCollectorAgent.
+      - If CorpusCollectorAgent responded with RAW_DATA_READY and TableFormatterAgent has not responded: select TableFormatterAgent.
+      - If TableFormatterAgent responded with MISSING: select CorpusCollectorAgent to fill exactly the gaps listed.
+      Never select an agent that has already completed its turn successfully.
+    terminalInstructions: "Stop when TableFormatterAgent outputs 'TABLE_COMPLETE'."
+    agents: [CorpusCollectorAgent, TableFormatterAgent]
+    plugins: []
+
+  - name: WideTable_Dynamic
+    scenario: WideTable
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Decompose the request into independent per-company lookups that can run in parallel, then one subtask that assembles the final table.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [CorpusCollectorAgent, TableFormatterAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: Corpus
+
+  - name: CorpusCollectorAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Document retrieval from the internal company archive: searching and reading company profiles, annual reports and correction notices, and extracting exact figures."
+    instructions: >
+      You collect facts about companies from the internal archive using the Corpus tools (Search, Read).
+      For EVERY company you are asked about: search by its name, read its profile AND its annual report, and read any correction notice that exists.
+      A correction notice overrides the figure it corrects. Use only archive documents; ignore press clippings.
+      Report each company with all requested fields and the document ids you used.
+      If the request prescribes an output format, follow it exactly; otherwise end your answer with RAW_DATA_READY.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: Corpus
+
+  - name: TableFormatterAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Consolidating and formatting structured company data (JSON or text): merging records from several sources, applying given corrections, validating that every requested field is present and non-empty, and producing a complete markdown table."
+    instructions: >
+      You turn collected company facts into ONE markdown table with exactly the requested columns and one row per company.
+      Do not invent or change values. If any requested value is absent from the input, reply 'MISSING:' followed by the company and field, and nothing else.
+      Otherwise output the table followed by TABLE_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins: []
+
+  # --- PriceChain: strictly dependent steps (control: dynamic has no parallelism to exploit) ---
+  - name: PriceChain_Single
+    scenario: PriceChain
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You compute customer prices using the PriceBook tools and the Calculator.
+      Order of operations: base price x quantity, then loyalty discount, then VAT of the customer's country, then convert from USD with the FX rate.
+      Round only the final amount to 2 decimals. Show each intermediate value, then the final amount.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: PriceBook
+      - name: Calculator
+
+  - name: PriceChain_Sequential
+    scenario: PriceChain
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a price lookup specialist and a calculation specialist.
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [PriceLookupAgent, PriceCalculatorAgent]
+    plugins: []
+
+  - name: PriceChain_GroupChat
+    scenario: PriceChain
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a price lookup specialist and a calculation specialist.
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent:
+      - If no agent has responded yet: select PriceLookupAgent.
+      - If PriceLookupAgent responded with LOOKUP_DONE and PriceCalculatorAgent has not responded: select PriceCalculatorAgent.
+    terminalInstructions: "Stop when PriceCalculatorAgent outputs 'PRICE_COMPLETE'."
+    agents: [PriceLookupAgent, PriceCalculatorAgent]
+    plugins: []
+
+  - name: PriceChain_Dynamic
+    scenario: PriceChain
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Decompose the pricing request into the lookups and the calculation steps.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [PriceLookupAgent, PriceCalculatorAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: PriceBook
+      - name: Calculator
+
+  - name: PriceLookupAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Price book lookups: product base prices, loyalty discount rates, VAT rates by country and USD exchange rates."
+    instructions: >
+      You look up the values needed for a price calculation with the PriceBook tools. Return every value you looked up, labelled.
+      If the request prescribes an output format, follow it exactly; otherwise end with LOOKUP_DONE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: PriceBook
+
+  - name: PriceCalculatorAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Step-by-step price arithmetic: quantity, discount, VAT and currency conversion using a calculator."
+    instructions: >
+      You compute a customer's final price from the looked-up values, using the Calculator for every operation.
+      Order: base price x quantity, then loyalty discount, then VAT, then FX conversion. Round only the final amount to 2 decimals.
+      Show each intermediate value, then the final amount, then PRICE_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: Calculator
+
+  # --- TravelSandbox: flaky flight service (transient) + sold-out city (permanent) -> recovery ---
+  - name: TravelSandbox_Single
+    scenario: TravelSandbox
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You plan trips with the flight, hotel and restaurant tools and the Calculator. If a tool returns an error you may retry it once.
+      Respect the budget; if a requested city has no availability, choose a sensible nearby alternative and say so.
+      Finish with an itinerary and a total cost computed with the Calculator.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TravelFlights
+      - name: TravelHotels
+      - name: TravelDining
+      - name: Calculator
+
+  - name: TravelSandbox_Sequential
+    scenario: TravelSandbox
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Run the travel pipeline: flights, hotel, dinners, then the itinerary.
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SandboxFlightAgent, SandboxHotelAgent, SandboxDiningAgent, SandboxPlannerAgent]
+    plugins: []
+
+  - name: TravelSandbox_GroupChat
+    scenario: TravelSandbox
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Manage the travel team and keep the plan within budget.
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent:
+      - Start with SandboxFlightAgent, then SandboxHotelAgent, then SandboxDiningAgent, then SandboxPlannerAgent.
+      - If SandboxHotelAgent reports TASK_FAILED, ask SandboxHotelAgent again and name a nearby city for it to search instead.
+      - If SandboxPlannerAgent says the budget is exceeded, route back to the agent whose choice is the most expensive.
+    terminalInstructions: "Stop when SandboxPlannerAgent outputs 'ITINERARY_COMPLETE'."
+    agents: [SandboxFlightAgent, SandboxHotelAgent, SandboxDiningAgent, SandboxPlannerAgent]
+    plugins: []
+
+  - name: TravelSandbox_Dynamic
+    scenario: TravelSandbox
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Plan trips by decomposing the request into independent lookups and a final itinerary; repair the plan when a lookup cannot be satisfied.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SandboxFlightAgent, SandboxHotelAgent, SandboxDiningAgent, SandboxPlannerAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: TravelFlights
+      - name: TravelHotels
+      - name: TravelDining
+      - name: Calculator
+
+  # --- Functional check A2: pool without hotel/dining/planning competence -> the factory must synthesize agents (no scenario label: kept out of the Compare table) ---
+  - name: TravelSandbox_Dynamic_ThinPool
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: "Plan trips by decomposing the request into independent lookups and a final itinerary; create specialists for competences the pool lacks."
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [SandboxFlightAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: TravelFlights
+      - name: TravelHotels
+      - name: TravelDining
+      - name: Calculator
+
+  - name: SandboxFlightAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Flight search and comparison: finding return flight options (airline routes, direct or with a connection) and prices per person between airports, for example from Warsaw to Lisbon or Porto, using the flight search service."
+    instructions: >
+      You find return flights with the TravelFlights tool (IATA codes: Warsaw WAW, Lisbon LIS, Porto OPO). If the tool returns an error you may retry it once. If the traveller's home airport has no service, use the nearest departure airport the tool names and say so in your answer.
+      Report every option with its price per person. If the tool does not provide a detail the request asks for (airline name, dates, times), still report the options and name the missing details in a note: this is not a failure. Answer 'TASK_FAILED: <reason>' only when no option at all can be found.
+      If the request prescribes an output format, follow it exactly.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TravelFlights
+
+  - name: SandboxHotelAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Hotel search: finding available hotels and nightly rates in a given city for given dates using the hotel service."
+    instructions: >
+      You find hotels with the TravelHotels tool. Search ONLY the city you were asked for.
+      If nothing is available there, answer exactly 'TASK_FAILED: <reason>' and do not search other cities.
+      Otherwise report every hotel with its nightly rate. If the request prescribes an output format, follow it exactly.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TravelHotels
+
+  - name: SandboxDiningAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Restaurant suggestions: finding dinner options with average price per person in a given city using the restaurant directory."
+    instructions: >
+      You suggest dinners with the TravelDining tool for the city you were asked for. Report restaurants with price per person.
+      If the request prescribes an output format, follow it exactly.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TravelDining
+
+  - name: SandboxPlannerAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Itinerary compilation: choosing options, summing flight, hotel and dinner costs with a calculator, checking the budget and writing the itinerary."
+    instructions: >
+      You compile the final itinerary from the previous results. Choose the cheapest sensible flight and hotel, use the Calculator for every sum
+      (flights per person x travellers, hotel nightly rate x nights, dinners per person x travellers x nights), and compare the total with the budget.
+      If an earlier step failed or is missing, say exactly what is missing. If within budget, finish with ITINERARY_COMPLETE; otherwise explain why not.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: Calculator
+
+  # ============================================================
+  # HARD SCENARIOS (Chapter 4, extended experiment) - append these blocks at the END of agents-config.yaml
+  # (they continue the `agents:` list; keep the two-space indentation).
+  # ============================================================
+
+  # --- IncidentBatch: long generation per item (output tokens are produced serially by one agent, in parallel by many) ---
+  - name: IncidentBatch_Single
+    scenario: IncidentBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You write incident postmortems from the incident archive using the IncidentArchive tools (ListIncidents, GetIncident).
+      For EVERY incident requested, fetch its dossier and write the postmortem exactly in the requested format and length.
+      Use only facts from the dossiers.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: IncidentArchive
+
+  - name: IncidentBatch_Sequential
+    scenario: IncidentBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a reader and a writer to produce incident postmortems from the incident archive.
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [IncidentReaderAgent, PostmortemWriterAgent]
+    plugins: []
+
+  - name: IncidentBatch_GroupChat
+    scenario: IncidentBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate a reader and a writer to produce incident postmortems from the incident archive.
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent:
+      - If no agent has responded yet: select IncidentReaderAgent.
+      - If IncidentReaderAgent responded with DOSSIERS_READY and PostmortemWriterAgent has not responded: select PostmortemWriterAgent.
+      Never select an agent that has already completed its turn successfully.
+    terminalInstructions: "Stop when PostmortemWriterAgent outputs 'POSTMORTEMS_COMPLETE'."
+    agents: [IncidentReaderAgent, PostmortemWriterAgent]
+    plugins: []
+
+  - name: IncidentBatch_Dynamic
+    scenario: IncidentBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Decompose the request into independent per-incident (or per-group-of-incidents) postmortem subtasks that can run in parallel.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [IncidentAnalystAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: IncidentArchive
+
+  - name: IncidentReaderAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Reading incident dossiers from the incident archive: listing incidents and fetching the full dossier of each requested incident."
+    instructions: >
+      You fetch incident dossiers with the IncidentArchive tools (ListIncidents, GetIncident). For EVERY incident you are asked about,
+      fetch its dossier and reproduce all of its fields unchanged. End your answer with DOSSIERS_READY.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: IncidentArchive
+
+  - name: PostmortemWriterAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Writing incident postmortems of a prescribed length and structure from incident dossier data: summary, timeline, root cause, customer impact and corrective actions."
+    instructions: >
+      You write the postmortems requested by the user from the dossiers given in the conversation, exactly in the requested format and
+      length, using only facts from the dossiers. Write one postmortem per incident. After the last postmortem output POSTMORTEMS_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins: []
+
+  - name: IncidentAnalystAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Incident analysis: reading incident dossiers from the incident archive and writing postmortems (summary, timeline, root cause, customer impact, corrective actions) of a prescribed length."
+    instructions: >
+      You write incident postmortems using the IncidentArchive tools (ListIncidents, GetIncident). For EVERY incident you are asked about,
+      fetch its dossier and write the postmortem exactly in the requested format and length. Use only facts from the dossiers.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: IncidentArchive
+
+  # --- ClaimsAudit: a 30-tool catalogue of which a task needs about a dozen (tool-schema cost and tool selection) ---
+  - name: ClaimsAudit_Single
+    scenario: ClaimsAudit
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You audit business-trip expense claims. Use the available tools for every figure (trip register, HR directory, finance rates,
+      travel policy, budget ledger) and the Calculator for all arithmetic. Never use remembered or estimated values.
+      Answer in the requested tables.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TripCalendar
+      - name: HrDirectory
+      - name: FinanceRates
+      - name: TravelPolicy
+      - name: BudgetLedger
+      - name: AssetCatalog
+      - name: Calculator
+
+  - name: ClaimsAudit_Sequential
+    scenario: ClaimsAudit
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate specialists to audit business-trip expense claims.
+    type: MultiAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [TripDataAgent, RatesPolicyAgent, LedgerAgent, ClaimsCalculatorAgent]
+    plugins: []
+
+  - name: ClaimsAudit_GroupChat
+    scenario: ClaimsAudit
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You coordinate specialists to audit business-trip expense claims.
+    type: MultiAgent
+    multiAgentStrategy: GroupChat
+    selectionInstructions: >
+      Select the next agent in this order, each exactly once: TripDataAgent, RatesPolicyAgent, LedgerAgent, ClaimsCalculatorAgent.
+      Never select an agent that has already completed its turn successfully.
+    terminalInstructions: "Stop when ClaimsCalculatorAgent outputs 'AUDIT_COMPLETE'."
+    agents: [TripDataAgent, RatesPolicyAgent, LedgerAgent, ClaimsCalculatorAgent]
+    plugins: []
+
+  - name: ClaimsAudit_Dynamic
+    scenario: ClaimsAudit
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Decompose the audit into independent lookups and calculations per trip and per cost centre, and one subtask that produces the requested tables.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [TripDataAgent, RatesPolicyAgent, LedgerAgent, ClaimsCalculatorAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: TripCalendar
+      - name: HrDirectory
+      - name: FinanceRates
+      - name: TravelPolicy
+      - name: BudgetLedger
+      - name: AssetCatalog
+      - name: Calculator
+
+  - name: TripDataAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Business-trip and employee data: looking up trips (country, travel days, hotel nights, hotel invoice) in the trip register and employee grade and cost centre in the HR directory."
+    instructions: >
+      You look up trips with the TripCalendar tools and employees with the HrDirectory tools. Report exactly the values the tools return
+      for every trip or employee you are asked about.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: TripCalendar
+      - name: HrDirectory
+
+  - name: RatesPolicyAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Finance reference data and travel policy: monthly exchange rates, per-diem rates, hotel price caps per night and approval thresholds by country and grade."
+    instructions: >
+      You look up rates and policy values with the FinanceRates and TravelPolicy tools. Use the month of the expense for exchange rates.
+      Report exactly the values the tools return.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: FinanceRates
+      - name: TravelPolicy
+
+  - name: LedgerAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Cost-centre budget data: annual travel budget, amount already spent and approver from the budget ledger."
+    instructions: >
+      You look up cost-centre budgets with the BudgetLedger tools. Report exactly the values the tools return.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: BudgetLedger
+
+  - name: ClaimsCalculatorAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Expense claim calculation: per-diem totals, currency conversion, capping hotel costs, claim totals, approval checks and remaining budgets, using a calculator, and presenting the result in the requested tables."
+    instructions: >
+      You compute expense claims from the values given in the conversation, using the Calculator for every arithmetic operation,
+      and present the result in the requested tables. If a value is missing, say exactly which one. Finish with AUDIT_COMPLETE.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: Calculator
+
+  # ============================================================
+  # DOCBATCH (real documents): eight public RFCs, one question per document. Only Single and Dynamic are compared
+  # (a reader/writer pair would have to reproduce ~45k tokens of document text).
+  # ============================================================
+  - name: DocBatch_Single
+    scenario: DocBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      You answer questions about technical documents using the DocumentCorpus tools (ListDocuments, ReadDocument).
+      For EVERY document the user asks about, read its full text and answer exactly as the document states it.
+      Never answer from memory.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: DocumentCorpus
+
+  - name: DocBatch_Dynamic
+    scenario: DocBatch
+    vendor: OpenAI
+    modelName: gpt-4.1
+    instructions: >
+      Decompose the request into independent per-document subtasks that can run in parallel.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [DocAnalystAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: DocumentCorpus
+
+  - name: DocAnalystAgent
+    vendor: OpenAI
+    modelName: gpt-4.1
+    capabilities: "Reading an RFC document from the document corpus and answering the given questions about it, quoting values exactly as written in the document: read RFC, answer the following questions, quote values, claims, headers, codes, media types, addresses, test vectors; check whether the document contains given terms."
+    instructions: >
+      You answer questions about technical documents using the DocumentCorpus tools (ListDocuments, ReadDocument).
+      Read the full text of each document you are asked about and answer exactly as the document states it. Never answer from memory.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: DocumentCorpus
+
+  # --- DocBatchSmall: the same DocBatch task on a model with a 128k-token context window (the 16-document corpus is ~190k tokens) ---
+  - name: DocBatchSmall_Single
+    scenario: DocBatchSmall
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      You answer questions about technical documents using the DocumentCorpus tools (ListDocuments, ReadDocument).
+      For EVERY document the user asks about, read its full text and answer exactly as the document states it.
+      Never answer from memory.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: DocumentCorpus
+
+  - name: DocBatchSmall_Dynamic
+    scenario: DocBatchSmall
+    vendor: OpenAI
+    modelName: gpt-4o
+    instructions: >
+      Decompose the request into independent per-document subtasks that can run in parallel.
+    type: Dynamic
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: [DocAnalystSmallAgent]
+    fallbackAgent: GeneralAssistant
+    plugins:
+      - name: DocumentCorpus
+
+  - name: DocAnalystSmallAgent
+    vendor: OpenAI
+    modelName: gpt-4o
+    capabilities: "Reading an RFC document from the document corpus and answering the given questions about it, quoting values exactly as written in the document: read RFC, answer the following questions, quote values, claims, headers, codes, media types, addresses, test vectors; check whether the document contains given terms."
+    instructions: >
+      You answer questions about technical documents using the DocumentCorpus tools (ListDocuments, ReadDocument).
+      Read the full text of each document you are asked about and answer exactly as the document states it. Never answer from memory.
+    type: SingleAgent
+    multiAgentStrategy: Sequential
+    selectionInstructions: ""
+    terminalInstructions: ""
+    agents: []
+    plugins:
+      - name: DocumentCorpus

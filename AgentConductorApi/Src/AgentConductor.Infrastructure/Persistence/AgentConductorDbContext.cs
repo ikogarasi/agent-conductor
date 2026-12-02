@@ -14,12 +14,16 @@ public class AgentConductorDbContext(DbContextOptions<AgentConductorDbContext> o
     public DbSet<AgentDefinition> Agents => Set<AgentDefinition>();
     public DbSet<OrchestratorLog> OrchestratorLogs => Set<OrchestratorLog>();
 
+    // Keys are assigned in code (Guid.NewGuid()), never by the database. Declaring that matters: without it, EF treats an
+    // entity added to a tracked parent's collection (a new Subtask, ExecutionStep ...) as already existing and issues an
+    // UPDATE that affects 0 rows (DbUpdateConcurrencyException) instead of an INSERT.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<OrchestrationTask>(b =>
         {
             b.ToTable("Tasks");
             b.HasKey(t => t.Id);
+            b.Property(t => t.Id).ValueGeneratedNever();
             b.Property(t => t.SessionId).HasMaxLength(64);
             b.Property(t => t.OrchestratorName).HasMaxLength(128);
             b.Property(t => t.Strategy).HasMaxLength(32);
@@ -32,10 +36,13 @@ public class AgentConductorDbContext(DbContextOptions<AgentConductorDbContext> o
         {
             b.ToTable("Subtasks");
             b.HasKey(s => s.Id);
+            b.Property(s => s.Id).ValueGeneratedNever();
             b.Property(s => s.Key).HasMaxLength(32);
             b.Property(s => s.Status).HasConversion<string>().HasMaxLength(32);
             b.Property(s => s.AssignedAgentName).HasMaxLength(128);
             b.Property(s => s.DependsOn).HasConversion(JsonConverter<List<Guid>>(), JsonComparer<List<Guid>>());
+            b.Property(s => s.OutputFields).HasConversion(JsonConverter<List<string>>(), JsonComparer<List<string>>());
+            b.Property(s => s.VerificationCriteria).HasConversion(JsonConverter<List<string>>(), JsonComparer<List<string>>());
             b.HasMany(s => s.ExecutionSteps).WithOne().HasForeignKey(e => e.SubtaskId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -43,6 +50,7 @@ public class AgentConductorDbContext(DbContextOptions<AgentConductorDbContext> o
         {
             b.ToTable("ExecutionSteps");
             b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedNever();
             b.Property(e => e.AgentName).HasMaxLength(128);
         });
 
@@ -50,6 +58,7 @@ public class AgentConductorDbContext(DbContextOptions<AgentConductorDbContext> o
         {
             b.ToTable("Agents");
             b.HasKey(a => a.Id);
+            b.Property(a => a.Id).ValueGeneratedNever();
             b.Property(a => a.Name).HasMaxLength(128);
             b.Property(a => a.Vendor).HasMaxLength(64);
             b.Property(a => a.ModelName).HasMaxLength(128);
@@ -65,6 +74,7 @@ public class AgentConductorDbContext(DbContextOptions<AgentConductorDbContext> o
         {
             b.ToTable("OrchestratorLogs");
             b.HasKey(l => l.Id);
+            b.Property(l => l.Id).ValueGeneratedNever();
             b.Property(l => l.DecisionType).HasConversion<string>().HasMaxLength(32);
             b.HasIndex(l => l.TaskId);
         });

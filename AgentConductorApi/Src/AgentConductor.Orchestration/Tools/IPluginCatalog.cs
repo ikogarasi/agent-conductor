@@ -17,18 +17,47 @@ public interface IPluginCatalog
     string Describe();
 }
 
+/// <summary>
+/// Restricts the tool catalog for the current orchestration run (flows with async calls). A Dynamic orchestrator that
+/// lists plugins in its configuration only lets the planner and the factory use those; without a scope all tools are visible.
+/// </summary>
+public static class PluginScope
+{
+    private static readonly AsyncLocal<IReadOnlySet<string>?> Allowed = new();
+
+    public static IReadOnlySet<string>? Current => Allowed.Value;
+
+    public static IDisposable Begin(IEnumerable<string> names)
+    {
+        var set = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var previous = Allowed.Value;
+        Allowed.Value = set.Count == 0 ? null : set;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(IReadOnlySet<string>? previous) : IDisposable
+    {
+        public void Dispose() => Allowed.Value = previous;
+    }
+}
+
 public sealed class ReflectionPluginCatalog : IPluginCatalog
 {
     private readonly Lazy<IReadOnlyList<PluginDescriptor>> _plugins = new(Scan);
 
-    public IReadOnlyList<PluginDescriptor> GetAll() => _plugins.Value;
+    private IReadOnlyList<PluginDescriptor> Visible =>
+        PluginScope.Current is { } allowed
+            ? _plugins.Value.Where(p => allowed.Contains(p.Name)).ToList()
+            : _plugins.Value;
+
+    public IReadOnlyList<PluginDescriptor> GetAll() => Visible;
 
     public bool Exists(string name) =>
-        _plugins.Value.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        Visible.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    public string Describe() => _plugins.Value.Count == 0
+    public string Describe() => Visible.Count == 0
         ? "(no tools available)"
-        : string.Join("\n", _plugins.Value.Select(p => $"- {p.Name}: {p.Description}"));
+        : string.Join("\n", Visible.Select(p => $"- {p.Name}: {p.Description}"));
 
     private static IReadOnlyList<PluginDescriptor> Scan() =>
         typeof(PluginAttribute).Assembly

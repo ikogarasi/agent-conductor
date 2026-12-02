@@ -194,8 +194,10 @@ public sealed class DynamicAgentFactory(
         sb.AppendLine("""
             Rules:
             - roleName: PascalCase, ends with "Agent", 3-64 characters, unique.
+            - The agent is stored and REUSED for later tasks, so describe the competence, not the current request: no city, date, customer, product or other instance-specific name in roleName, capabilities or instructions. Take such details from the task the agent receives, and never restrict the agent to the particular place or items of the current task.
             - capabilities: 2-4 sentences describing domain competence and what kinds of subtasks it handles. This text is used for matching.
-            - instructions: a complete system prompt: role, domain expertise, how to work, output format, and to state clearly when it cannot complete the task.
+            - instructions: a complete system prompt: role, domain expertise, how to work, output format, and to state clearly when it cannot complete the task. It must also say that when a tool call returns a temporary error (for example 503 or "try again") the agent calls it once more before giving up, and that a tool answer that names an alternative (for example a nearest airport) is followed and mentioned in the result.
+            - The instructions must tell the agent to take every fact a tool can supply (names, prices, availability, schedules) from its tools only, never to estimate or invent such values, and to say so when the tools return nothing usable.
             - tools: names from the list above only.
             - tags: 2-5 short lowercase domain keywords.
 

@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using AgentConductor.Application.Interfaces;
 using AgentConductor.Application.Requests;
+using AgentConductor.Application.Responses;
+using AgentConductor.Orchestration.Execution;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -45,6 +47,11 @@ public sealed class SemanticKernelLlmClient(
         history.AddUserMessage(userPrompt);
 
         ChatMessageContent response = await chat.GetChatMessageContentAsync(history, cancellationToken: ct);
+
+        // Planner / factory / aggregation / judge calls are orchestration overhead the comparison must account for.
+        var (inputTokens, outputTokens) = AgentInvoker.ExtractTokenUsage([response]);
+        LlmCallCounter.Record(1, inputTokens, outputTokens);
+
         return response.Content?.Trim() ?? string.Empty;
     }
 

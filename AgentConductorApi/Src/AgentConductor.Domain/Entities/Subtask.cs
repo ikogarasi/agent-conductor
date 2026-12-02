@@ -25,6 +25,18 @@ public class Subtask
 
     public List<Guid> DependsOn { get; set; } = [];
 
+    /// <summary>
+    /// Names of the values this node must return. When non-empty the node answers with a JSON object holding exactly
+    /// these keys, and downstream nodes address them as <c>key.name</c> (named, structured data flow).
+    /// </summary>
+    public List<string> OutputFields { get; set; } = [];
+
+    /// <summary>
+    /// Pass/fail criteria written by the planner together with the subtask (verification-aware planning):
+    /// the contract the output is checked against, fixed before the node runs.
+    /// </summary>
+    public List<string> VerificationCriteria { get; set; } = [];
+
     /// <summary>The subtask this one replaced during re-planning, if any.</summary>
     public Guid? ParentSubtaskId { get; set; }
 

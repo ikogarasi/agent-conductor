@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import type { ChatEntry, AgentStep } from '../App';
 import type { GeneratedFile, OrchestrationTrace } from '../api';
 import { TracePanel } from './TracePanel';
+import { SubtaskTree } from './SubtaskTree';
 
 interface Props {
   chat: ChatEntry[];
@@ -61,7 +62,7 @@ export function ChatPanel({ chat, loading, error, onSend }: Props) {
           entry.type === 'user' ? (
             <UserBubble key={i} content={entry.content} />
           ) : (
-            <OrchestrationBlock key={i} steps={entry.steps} files={entry.files} trace={entry.trace} />
+            <OrchestrationBlock key={i} steps={entry.steps} files={entry.files} trace={entry.trace} taskId={entry.taskId} />
           ),
         )}
 
@@ -113,13 +114,16 @@ function OrchestrationBlock({
   steps,
   files,
   trace,
+  taskId,
 }: {
   steps: AgentStep[];
   files: GeneratedFile[];
   trace: OrchestrationTrace | null;
+  taskId: string | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
+  const [treeOpen, setTreeOpen] = useState(false);
 
   const hasThinking = steps.length > 1;
   const thinkingSteps = hasThinking ? steps.slice(0, -1) : [];
@@ -188,6 +192,33 @@ function OrchestrationBlock({
               {files.map((file) => (
                 <FileAttachment key={file.fileName} file={file} />
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Subtask tree (Dynamic strategy) */}
+      {taskId && (
+        <div>
+          <button
+            onClick={() => setTreeOpen(!treeOpen)}
+            className="flex items-center gap-1.5 text-[11px] text-indigo-500 hover:text-indigo-600 transition-colors mt-1"
+          >
+            <svg
+              className={`w-3 h-3 transition-transform ${treeOpen ? 'rotate-90' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+            {treeOpen ? 'Hide' : 'Show'} subtask tree
+          </button>
+
+          {treeOpen && (
+            <div className="mt-2 border border-gray-200 rounded-xl bg-white overflow-hidden">
+              <SubtaskTree taskId={taskId} />
             </div>
           )}
         </div>

@@ -26,7 +26,16 @@ public sealed class DynamicOrchestrationOptions
 
     public sealed class VerificationOptions
     {
-        /// <summary>Adds an LLM-as-judge pass after the deterministic checks.</summary>
+        /// <summary>
+        /// Adds a generic LLM-as-judge pass after the deterministic checks, for subtasks that carry no criteria
+        /// of their own.
+        /// </summary>
         public bool UseLlmJudge { get; set; }
+
+        /// <summary>
+        /// Judges every subtask against the pass/fail criteria the planner wrote for it (one judge call per node
+        /// that has criteria). Turn off to run the deterministic checks only and save LLM calls.
+        /// </summary>
+        public bool UseGeneratedCriteria { get; set; } = true;
     }
 }

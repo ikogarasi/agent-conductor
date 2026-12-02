@@ -25,7 +25,6 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentConductor.Domain.Entities.AgentDefinition", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Capabilities")
@@ -86,7 +85,6 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentConductor.Domain.Entities.ExecutionStep", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("AgentId")
@@ -135,7 +133,6 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentConductor.Domain.Entities.OrchestrationTask", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CompletedAt")
@@ -181,7 +178,6 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentConductor.Domain.Entities.OrchestratorLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DecisionType")
@@ -215,7 +211,6 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentConductor.Domain.Entities.Subtask", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("AssignedAgentId")
@@ -254,6 +249,10 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
                     b.Property<string>("Output")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OutputFields")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("ParentSubtaskId")
                         .HasColumnType("uniqueidentifier");
 
@@ -268,6 +267,10 @@ namespace AgentConductor.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VerificationCriteria")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 

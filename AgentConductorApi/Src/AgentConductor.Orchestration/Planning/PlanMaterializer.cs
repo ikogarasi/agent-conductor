@@ -28,11 +28,13 @@ public static class PlanMaterializer
             {
                 TaskId = taskId,
                 Key = planned.Key,
-                Description = planned.Description,
+                Description = WithItems(planned),
                 RequiredCapabilities = string.IsNullOrWhiteSpace(planned.RequiredCapabilities)
                     ? planned.Description
                     : planned.RequiredCapabilities,
                 ExpectedOutput = planned.ExpectedOutput,
+                OutputFields = Clean(planned.OutputFields),
+                VerificationCriteria = Clean(planned.Verification),
                 Status = SubtaskStatus.Pending,
                 Order = order++
             };
@@ -57,6 +59,21 @@ public static class PlanMaterializer
 
         return created;
     }
+
+    /// <summary>
+    /// The planner names the item(s) a fan-out subtask works on in "items", and descriptions such as "the incident named in 'items'"
+    /// would otherwise reach the executing agent without the item. Items missing from the description are appended to it.
+    /// </summary>
+    private static string WithItems(PlannedSubtask planned)
+    {
+        var missing = Clean(planned.Items)
+            .Where(i => !planned.Description.Contains(i, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return missing.Count == 0 ? planned.Description : $"{planned.Description} Item(s) to handle: {string.Join("; ", missing)}.";
+    }
+
+    private static List<string> Clean(IEnumerable<string>? values) =>
+        (values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>
     /// A re-plan must not reuse a key already in the graph. Models still do, especially when two failed

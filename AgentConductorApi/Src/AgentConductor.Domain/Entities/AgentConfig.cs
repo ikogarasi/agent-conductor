@@ -34,4 +34,10 @@ public class AgentConfig
     /// dynamic agent budget is exhausted.
     /// </summary>
     public string FallbackAgent { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional label grouping the Single / Sequential / GroupChat / Dynamic variants that solve the same task.
+    /// Orchestrators sharing a scenario can be run side by side by the comparison endpoint (FR-09).
+    /// </summary>
+    public string Scenario { get; set; } = string.Empty;
 }

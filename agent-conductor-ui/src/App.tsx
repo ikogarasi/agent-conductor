@@ -4,6 +4,7 @@ import type { AgentInfo, AgentMessage, GeneratedFile, OrchestrationTrace } from 
 import { AgentSelector } from './components/AgentSelector';
 import { ChatPanel } from './components/ChatPanel';
 import { AgentDetails } from './components/AgentDetails';
+import { CompareView } from './components/CompareView';
 
 export interface AgentStep {
   agentName: string;
@@ -13,7 +14,14 @@ export interface AgentStep {
 
 export type ChatEntry =
   | { type: 'user'; content: string; timestamp: string }
-  | { type: 'orchestration'; steps: AgentStep[]; files: GeneratedFile[]; trace: OrchestrationTrace | null; timestamp: string };
+  | {
+      type: 'orchestration';
+      steps: AgentStep[];
+      files: GeneratedFile[];
+      trace: OrchestrationTrace | null;
+      taskId: string | null;
+      timestamp: string;
+    };
 
 export default function App() {
   const [agents, setAgents] = useState<AgentInfo[]>([]);
@@ -24,12 +32,13 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [view, setView] = useState<'chat' | 'compare'>('chat');
 
   useEffect(() => {
     fetchAgents()
       .then((data) => {
         setAgents(data);
-        const orchestrators = data.filter((a) => a.type === 'MultiAgent');
+        const orchestrators = data.filter((a) => a.type === 'MultiAgent' || a.type === 'Dynamic');
         if (orchestrators.length > 0) setSelectedAgent(orchestrators[0].name);
         else if (data.length > 0) setSelectedAgent(data[0].name);
       })
@@ -63,6 +72,7 @@ export default function App() {
           steps,
           files: response.generatedFiles ?? [],
           trace: response.trace ?? null,
+          taskId: response.taskId ?? null,
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -143,12 +153,32 @@ export default function App() {
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0">
-        <ChatPanel
-          chat={chat}
-          loading={loading}
-          error={error}
-          onSend={handleSend}
-        />
+        <div className="flex gap-1 px-6 pt-3 border-b border-gray-200 bg-white">
+          {(['chat', 'compare'] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`px-3 py-2 text-sm -mb-px border-b-2 transition-colors ${
+                view === v
+                  ? 'border-indigo-600 text-indigo-600 font-medium'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {v === 'chat' ? 'Chat' : 'Compare strategies'}
+            </button>
+          ))}
+        </div>
+
+        {view === 'chat' ? (
+          <ChatPanel
+            chat={chat}
+            loading={loading}
+            error={error}
+            onSend={handleSend}
+          />
+        ) : (
+          <CompareView />
+        )}
       </main>
     </div>
   );

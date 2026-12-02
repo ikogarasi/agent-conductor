@@ -1,3 +1,4 @@
+using AgentConductor.Application.Responses;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Agents;
@@ -35,13 +36,29 @@ public sealed class AgentInvoker(ILogger<AgentInvoker> _logger) : IAgentInvoker
         {
             try
             {
+                int historyBefore = history.Count;
+                // Everything billed inside this invocation, including each tool-calling round-trip, is measured at the HTTP layer.
+                using var usage = LlmCallCounter.Begin();
                 var responses = new List<ChatMessageContent>();
                 await foreach (ChatMessageContent message in agent.InvokeAsync(history, cancellationToken: ct))
                 {
                     responses.Add(message);
                 }
 
-                var (input, output) = ExtractTokenUsage(responses);
+                if (usage.HttpCalls > 0)
+                    return new AgentInvocationResult(responses, usage.HttpInputTokens, usage.HttpOutputTokens);
+
+                // Fallback when the connector is not routed through the usage handler: read the usage metadata of the
+                // yielded answer and of the tool-calling turns the agent appended to the caller's history.
+                var billed = new List<ChatMessageContent>(history.Skip(historyBefore));
+                foreach (ChatMessageContent response in responses)
+                {
+                    if (!billed.Any(m => ReferenceEquals(m, response))) billed.Add(response);
+                }
+
+                var (input, output) = ExtractTokenUsage(billed);
+                usage.Dispose();
+                LlmCallCounter.Record(CountLlmCalls(billed));
                 return new AgentInvocationResult(responses, input, output);
             }
             catch (HttpOperationException ex) when (attempt < MaxRetries && IsTransient(ex))
@@ -55,6 +72,13 @@ public sealed class AgentInvoker(ILogger<AgentInvoker> _logger) : IAgentInvoker
 
         throw new InvalidOperationException($"Agent '{agent.Name}' failed after {MaxRetries} retries.");
     }
+
+    /// <summary>
+    /// Each assistant message that carries usage metadata is one model round-trip (tool-calling turns yield several).
+    /// An invocation always costs at least one call, so the count is a lower bound when a connector omits usage.
+    /// </summary>
+    public static int CountLlmCalls(IEnumerable<ChatMessageContent> responses) =>
+        Math.Max(1, responses.Count(r => r.Metadata?.TryGetValue("Usage", out var usage) == true && usage is not null));
 
     private static bool IsTransient(HttpOperationException ex) =>
         ex.Message.Contains("503") || ex.Message.Contains("429") || ex.Message.Contains("Service Unavailable");

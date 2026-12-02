@@ -79,13 +79,34 @@ public sealed class SubtaskExecutor(
             sb.AppendLine(subtask.ExpectedOutput);
         }
 
+        if (subtask.OutputFields.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("OUTPUT FORMAT:");
+            string keys = string.Join(", ", subtask.OutputFields.Select(f => "\"" + f + "\""));
+            sb.AppendLine($"Return ONLY a JSON object with these keys (all required): {keys}, plus an optional \"note\" key. No text outside the JSON.");
+        }
+
+        if (subtask.VerificationCriteria.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("YOUR RESULT WILL BE CHECKED AGAINST:");
+            foreach (string criterion in subtask.VerificationCriteria)
+                sb.AppendLine($"- {criterion}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("Never invent facts that a tool should supply (names, prices, availability, schedules) and never present an estimate as data; if your tools return nothing usable, say so.");
+        sb.AppendLine("IF A TOOL REPORTS A LIMITATION (no service, sold out, no data) and names or allows an alternative, use the closest feasible alternative and state the deviation from the request in one sentence: in an extra \"note\" key when you return JSON, otherwise in a line starting with NOTE:. If the tool simply does not provide a requested detail (a date, availability, opening hours, a time), do not fail: deliver what the tool returns and state in the note what could not be confirmed. If the source holds fewer items than requested (for example two restaurants instead of three), deliver all of them and say that this is everything available. Answer TASK_FAILED: <reason> only when nothing useful can be delivered.");
+
         if (predecessors.Count > 0)
         {
             sb.AppendLine();
             sb.AppendLine("INPUTS FROM COMPLETED SUBTASKS:");
             foreach (var p in predecessors)
             {
-                sb.AppendLine($"--- [{p.Key}] {p.Description}");
+                string fields = p.OutputFields.Count > 0 ? $" (fields: {string.Join(", ", p.OutputFields.Select(f => $"{p.Key}.{f}"))})" : string.Empty;
+                sb.AppendLine($"--- [{p.Key}] {p.Description}{fields}");
                 sb.AppendLine(p.Output ?? string.Empty);
             }
         }
@@ -96,6 +117,7 @@ public sealed class SubtaskExecutor(
             sb.AppendLine("A PREVIOUS ATTEMPT AT THIS SUBTASK FAILED:");
             sb.AppendLine(failureContext);
             sb.AppendLine("Do not repeat that failure.");
+            sb.AppendLine("Call your tools again and answer only from what they return. If the feedback asks for details the tools do not supply, do NOT make them up or recall them from memory: deliver what the tools return and state in a NOTE what could not be provided.");
         }
 
         sb.AppendLine();

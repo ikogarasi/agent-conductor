@@ -73,6 +73,34 @@ public class OrchestrationTraceBuilder
         }
     }
 
+    /// <summary>
+    /// Adds the tokens of the orchestrator's own LLM calls (planner, replanner, agent factory, judge, aggregation) as one step,
+    /// so single-run totals match what the strategy comparison reports.
+    /// </summary>
+    public void AddOrchestratorOverhead(int llmCalls, int inputTokens, int outputTokens)
+    {
+        if (inputTokens == 0 && outputTokens == 0) return;
+        AddStep("orchestrator_overhead", _orchestratorName,
+            $"Planner / replanner / agent factory / judge LLM calls (not attributed to a subtask). Total LLM round-trips in this run, including agent turns: {llmCalls}.",
+            0, inputTokens, outputTokens);
+    }
+
+    /// <summary>
+    /// Same step as <see cref="AddOrchestratorOverhead"/>, but derived from the run's measured totals: whatever the
+    /// run consumed beyond the tokens attributed to agents is the orchestrator's own overhead.
+    /// </summary>
+    public void AddOrchestratorOverheadFromTotals(int llmCalls, int runInputTokens, int runOutputTokens)
+    {
+        int overheadInput, overheadOutput;
+        lock (_sync)
+        {
+            overheadInput = Math.Max(0, runInputTokens - _totalInputTokens);
+            overheadOutput = Math.Max(0, runOutputTokens - _totalOutputTokens);
+        }
+
+        AddOrchestratorOverhead(llmCalls, overheadInput, overheadOutput);
+    }
+
     public OrchestrationTrace Build()
     {
         _totalStopwatch.Stop();
